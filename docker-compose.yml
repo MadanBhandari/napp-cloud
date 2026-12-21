@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: napp_cloud_pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: napp_cloud
+      POSTGRES_USER: napp
+      POSTGRES_PASSWORD: napp_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - napp_pg_data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U napp -d napp_cloud"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  napp_pg_data:
