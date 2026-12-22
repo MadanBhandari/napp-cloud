@@ -1,14 +1,14 @@
+import crypto from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
 import { and, desc, eq } from "drizzle-orm";
-import crypto from "node:crypto";
 import { z } from "zod";
-import { db } from "../db";
-import { users } from "../db/schema";
+import { db } from "#/db";
+import { users } from "#/db/schema";
 
 const CreateUserSchema = z.object({
-  businessId: z.string().uuid(),
+  businessId: z.uuid(),
   fullName: z.string().min(2),
-  email: z.string().email(),
+  email: z.email(),
   phone: z.string().optional(),
   role: z.enum(["OWNER", "STAFF", "CASHIER"]).default("STAFF"),
   password: z.string().min(6),
@@ -19,19 +19,18 @@ const CreateUserSchema = z.object({
 });
 
 const UpdateUserSchema = z.object({
-  id: z.string().uuid(),
-  businessId: z.string().uuid(),
+  id: z.uuid(),
+  businessId: z.uuid(),
   fullName: z.string().min(2).optional(),
   phone: z.string().optional(),
   role: z.enum(["OWNER", "STAFF", "CASHIER"]).optional(),
   pin: z
     .string()
-    .regex(/^\d{4,6}$/)
+    .regex(/^\d{4,6}$/, "PIN must be 4-6 digits")
     .optional(),
   isActive: z.boolean().optional(),
 });
 
-// Replace with argon2/bcrypt in production
 function hashSecret(secret: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
   const derived = crypto.scryptSync(secret, salt, 32).toString("hex");
@@ -39,7 +38,7 @@ function hashSecret(secret: string): string {
 }
 
 export const listBusinessUsers = createServerFn({ method: "GET" })
-  .validator(z.object({ businessId: z.string().uuid() }))
+  .validator(z.object({ businessId: z.uuid() }))
   .handler(async ({ data }) => {
     return db
       .select({
@@ -62,6 +61,7 @@ export const addBusinessUser = createServerFn({ method: "POST" })
   .validator(CreateUserSchema)
   .handler(async ({ data }) => {
     const syncUid = `usr-${crypto.randomUUID()}`;
+
     const [created] = await db
       .insert(users)
       .values({
@@ -90,6 +90,7 @@ export const updateBusinessUser = createServerFn({ method: "POST" })
   .validator(UpdateUserSchema)
   .handler(async ({ data }) => {
     const { id, businessId, pin, ...rest } = data;
+
     const [updated] = await db
       .update(users)
       .set({
@@ -106,6 +107,9 @@ export const updateBusinessUser = createServerFn({ method: "POST" })
         isActive: users.isActive,
       });
 
-    if (!updated) throw new Error("User not found in this business");
+    if (!updated) {
+      throw new Error("User not found in this business");
+    }
+
     return updated;
   });

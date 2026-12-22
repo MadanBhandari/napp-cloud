@@ -1,12 +1,19 @@
+import crypto from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "../db";
-import { businesses, customers, invoiceItems, invoices } from "../db/schema";
+import { db } from "#/db";
+import {
+  businesses,
+  invoiceItems,
+  invoices,
+  khataCustomers,
+} from "#/db/schema";
 
 const CreateInvoiceSchema = z.object({
-  businessId: z.string().uuid(),
-  customerId: z.string().uuid().nullable().optional(),
+  businessId: z.uuid(),
+  customerId: z.uuid().nullable().optional(),
+  cashierUserId: z.uuid().nullable().optional(),
   dateBs: z.string().min(8),
   discountPaisa: z.number().int().min(0).default(0),
   paymentMethod: z.enum(["CASH", "FONEPAY_QR", "BANK_TRANSFER", "UDHARO"]),
@@ -14,9 +21,9 @@ const CreateInvoiceSchema = z.object({
   items: z
     .array(
       z.object({
-        productId: z.string().uuid().nullable().optional(),
+        productId: z.uuid().nullable().optional(),
         description: z.string().min(1),
-        qty: z.number().int().positive(),
+        qtyBase: z.number().int().positive(),
         unitPricePaisa: z.number().int().min(0),
       })
     )
@@ -24,7 +31,7 @@ const CreateInvoiceSchema = z.object({
 });
 
 export const listBusinessInvoices = createServerFn({ method: "GET" })
-  .validator(z.object({ businessId: z.string().uuid() }))
+  .validator(z.object({ businessId: z.uuid() }))
   .handler(async ({ data }) => {
     return db
       .select({
@@ -35,14 +42,14 @@ export const listBusinessInvoices = createServerFn({ method: "GET" })
         grandTotalPaisa: invoices.grandTotalPaisa,
         paymentMethod: invoices.paymentMethod,
         status: invoices.status,
-        customerName: customers.fullName,
+        customerName: khataCustomers.fullName,
       })
       .from(invoices)
       .leftJoin(
-        customers,
+        khataCustomers,
         and(
-          eq(invoices.customerId, customers.id),
-          eq(customers.businessId, data.businessId)
+          eq(invoices.customerId, khataCustomers.id),
+          eq(khataCustomers.businessId, data.businessId)
         )
       )
       .where(eq(invoices.businessId, data.businessId))
@@ -58,9 +65,12 @@ export const createBusinessInvoice = createServerFn({ method: "POST" })
         .from(businesses)
         .where(eq(businesses.id, data.businessId))
         .limit(1);
-      if (!biz) throw new Error("Business not found");
 
-      const [{ cnt }] = await tx
+      if (!biz) {
+        throw new Error("Business not found");
+      }
+
+      const [countRow] = await tx
         .select({ cnt: sql<number>`count(*)::int` })
         .from(invoices)
         .where(
@@ -70,9 +80,10 @@ export const createBusinessInvoice = createServerFn({ method: "POST" })
           )
         );
 
-      const invoiceNumber = `${biz.currentFiscalYear}-${String(cnt + 1).padStart(5, "0")}`;
+      const nextSeq = (countRow?.cnt ?? 0) + 1;
+      const invoiceNumber = `${biz.currentFiscalYear}-${String(nextSeq).padStart(5, "0")}`;
       const subtotalPaisa = data.items.reduce(
-        (sum, item) => sum + item.qty * item.unitPricePaisa,
+        (sum, item) => sum + item.qtyBase * item.unitPricePaisa,
         0
       );
       const taxable = Math.max(0, subtotalPaisa - data.discountPaisa);
@@ -85,6 +96,8 @@ export const createBusinessInvoice = createServerFn({ method: "POST" })
         .values({
           businessId: data.businessId,
           customerId: data.customerId ?? null,
+          cashierUserId: data.cashierUserId ?? null,
+          syncUid: `inv-${crypto.randomUUID()}`,
           fiscalYear: biz.currentFiscalYear,
           invoiceNumber,
           dateBs: data.dateBs,
@@ -104,22 +117,23 @@ export const createBusinessInvoice = createServerFn({ method: "POST" })
           invoiceId: created.id,
           productId: item.productId ?? null,
           description: item.description,
-          qty: item.qty,
+          qtyBase: item.qtyBase,
           unitPricePaisa: item.unitPricePaisa,
-          lineTotalPaisa: item.qty * item.unitPricePaisa,
+          lineTotalPaisa: item.qtyBase * item.unitPricePaisa,
         }))
       );
 
       if (data.paymentMethod === "UDHARO" && data.customerId) {
         await tx
-          .update(customers)
+          .update(khataCustomers)
           .set({
-            udharoBalancePaisa: sql`${customers.udharoBalancePaisa} + ${grandTotalPaisa}`,
+            balancePaisa: sql`${khataCustomers.balancePaisa} + ${grandTotalPaisa}`,
+            updatedAt: new Date(),
           })
           .where(
             and(
-              eq(customers.id, data.customerId),
-              eq(customers.businessId, data.businessId)
+              eq(khataCustomers.id, data.customerId),
+              eq(khataCustomers.businessId, data.businessId)
             )
           );
       }
