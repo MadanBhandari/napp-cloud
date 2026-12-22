@@ -10,16 +10,31 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BusinessesBusinessIdRouteRouteImport } from './routes/businesses/$businessId/route'
 import { Route as BusinessesBusinessIdRouteImport } from './routes/businesses/$businessId'
 import { Route as BusinessesNewRouteImport } from './routes/businesses/new'
 import { Route as ApiSyncPullRouteImport } from './routes/api/sync/pull'
 import { Route as ApiSyncPushRouteImport } from './routes/api/sync/push'
+import { Route as BusinessesBusinessIdIndexRouteImport } from './routes/businesses/$businessId/index'
+import { Route as BusinessesBusinessIdCustomersRouteImport } from './routes/businesses/$businessId/customers'
+import { Route as BusinessesBusinessIdInvoicesRouteImport } from './routes/businesses/$businessId/invoices'
+import { Route as BusinessesBusinessIdProductsRouteImport } from './routes/businesses/$businessId/products'
+import { Route as BusinessesBusinessIdPurchasesRouteImport } from './routes/businesses/$businessId/purchases'
+import { Route as BusinessesBusinessIdSuppliersRouteImport } from './routes/businesses/$businessId/suppliers'
+import { Route as BusinessesBusinessIdSyncRouteImport } from './routes/businesses/$businessId/sync'
+import { Route as BusinessesBusinessIdUsersRouteImport } from './routes/businesses/$businessId/users'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BusinessesBusinessIdRouteRoute =
+  BusinessesBusinessIdRouteRouteImport.update({
+    id: '/businesses/$businessId',
+    path: '/businesses/$businessId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const BusinessesBusinessIdRoute = BusinessesBusinessIdRouteImport.update({
   id: '/businesses/$businessId',
   path: '/businesses/$businessId',
@@ -40,28 +55,99 @@ const ApiSyncPushRoute = ApiSyncPushRouteImport.update({
   path: '/api/sync/push',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BusinessesBusinessIdIndexRoute =
+  BusinessesBusinessIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => BusinessesBusinessIdRoute,
+  } as any)
+const BusinessesBusinessIdCustomersRoute =
+  BusinessesBusinessIdCustomersRouteImport.update({
+    id: '/customers',
+    path: '/customers',
+    getParentRoute: () => BusinessesBusinessIdRoute,
+  } as any)
+const BusinessesBusinessIdInvoicesRoute =
+  BusinessesBusinessIdInvoicesRouteImport.update({
+    id: '/invoices',
+    path: '/invoices',
+    getParentRoute: () => BusinessesBusinessIdRoute,
+  } as any)
+const BusinessesBusinessIdProductsRoute =
+  BusinessesBusinessIdProductsRouteImport.update({
+    id: '/products',
+    path: '/products',
+    getParentRoute: () => BusinessesBusinessIdRoute,
+  } as any)
+const BusinessesBusinessIdPurchasesRoute =
+  BusinessesBusinessIdPurchasesRouteImport.update({
+    id: '/purchases',
+    path: '/purchases',
+    getParentRoute: () => BusinessesBusinessIdRoute,
+  } as any)
+const BusinessesBusinessIdSuppliersRoute =
+  BusinessesBusinessIdSuppliersRouteImport.update({
+    id: '/suppliers',
+    path: '/suppliers',
+    getParentRoute: () => BusinessesBusinessIdRoute,
+  } as any)
+const BusinessesBusinessIdSyncRoute =
+  BusinessesBusinessIdSyncRouteImport.update({
+    id: '/sync',
+    path: '/sync',
+    getParentRoute: () => BusinessesBusinessIdRoute,
+  } as any)
+const BusinessesBusinessIdUsersRoute =
+  BusinessesBusinessIdUsersRouteImport.update({
+    id: '/users',
+    path: '/users',
+    getParentRoute: () => BusinessesBusinessIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/businesses/$businessId': typeof BusinessesBusinessIdRoute
+  '/businesses/$businessId': typeof BusinessesBusinessIdRouteWithChildren
   '/businesses/new': typeof BusinessesNewRoute
   '/api/sync/pull': typeof ApiSyncPullRoute
   '/api/sync/push': typeof ApiSyncPushRoute
+  '/businesses/$businessId/customers': typeof BusinessesBusinessIdCustomersRoute
+  '/businesses/$businessId/invoices': typeof BusinessesBusinessIdInvoicesRoute
+  '/businesses/$businessId/products': typeof BusinessesBusinessIdProductsRoute
+  '/businesses/$businessId/purchases': typeof BusinessesBusinessIdPurchasesRoute
+  '/businesses/$businessId/suppliers': typeof BusinessesBusinessIdSuppliersRoute
+  '/businesses/$businessId/sync': typeof BusinessesBusinessIdSyncRoute
+  '/businesses/$businessId/users': typeof BusinessesBusinessIdUsersRoute
+  '/businesses/$businessId/': typeof BusinessesBusinessIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/businesses/$businessId': typeof BusinessesBusinessIdRoute
+  '/businesses/$businessId': typeof BusinessesBusinessIdIndexRoute
   '/businesses/new': typeof BusinessesNewRoute
   '/api/sync/pull': typeof ApiSyncPullRoute
   '/api/sync/push': typeof ApiSyncPushRoute
+  '/businesses/$businessId/customers': typeof BusinessesBusinessIdCustomersRoute
+  '/businesses/$businessId/invoices': typeof BusinessesBusinessIdInvoicesRoute
+  '/businesses/$businessId/products': typeof BusinessesBusinessIdProductsRoute
+  '/businesses/$businessId/purchases': typeof BusinessesBusinessIdPurchasesRoute
+  '/businesses/$businessId/suppliers': typeof BusinessesBusinessIdSuppliersRoute
+  '/businesses/$businessId/sync': typeof BusinessesBusinessIdSyncRoute
+  '/businesses/$businessId/users': typeof BusinessesBusinessIdUsersRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/businesses/$businessId': typeof BusinessesBusinessIdRoute
+  '/businesses/$businessId': typeof BusinessesBusinessIdRouteWithChildren
   '/businesses/new': typeof BusinessesNewRoute
   '/api/sync/pull': typeof ApiSyncPullRoute
   '/api/sync/push': typeof ApiSyncPushRoute
+  '/businesses/$businessId/customers': typeof BusinessesBusinessIdCustomersRoute
+  '/businesses/$businessId/invoices': typeof BusinessesBusinessIdInvoicesRoute
+  '/businesses/$businessId/products': typeof BusinessesBusinessIdProductsRoute
+  '/businesses/$businessId/purchases': typeof BusinessesBusinessIdPurchasesRoute
+  '/businesses/$businessId/suppliers': typeof BusinessesBusinessIdSuppliersRoute
+  '/businesses/$businessId/sync': typeof BusinessesBusinessIdSyncRoute
+  '/businesses/$businessId/users': typeof BusinessesBusinessIdUsersRoute
+  '/businesses/$businessId/': typeof BusinessesBusinessIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -71,6 +157,14 @@ export interface FileRouteTypes {
     | '/businesses/new'
     | '/api/sync/pull'
     | '/api/sync/push'
+    | '/businesses/$businessId/customers'
+    | '/businesses/$businessId/invoices'
+    | '/businesses/$businessId/products'
+    | '/businesses/$businessId/purchases'
+    | '/businesses/$businessId/suppliers'
+    | '/businesses/$businessId/sync'
+    | '/businesses/$businessId/users'
+    | '/businesses/$businessId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -78,6 +172,13 @@ export interface FileRouteTypes {
     | '/businesses/new'
     | '/api/sync/pull'
     | '/api/sync/push'
+    | '/businesses/$businessId/customers'
+    | '/businesses/$businessId/invoices'
+    | '/businesses/$businessId/products'
+    | '/businesses/$businessId/purchases'
+    | '/businesses/$businessId/suppliers'
+    | '/businesses/$businessId/sync'
+    | '/businesses/$businessId/users'
   id:
     | '__root__'
     | '/'
@@ -85,11 +186,20 @@ export interface FileRouteTypes {
     | '/businesses/new'
     | '/api/sync/pull'
     | '/api/sync/push'
+    | '/businesses/$businessId/customers'
+    | '/businesses/$businessId/invoices'
+    | '/businesses/$businessId/products'
+    | '/businesses/$businessId/purchases'
+    | '/businesses/$businessId/suppliers'
+    | '/businesses/$businessId/sync'
+    | '/businesses/$businessId/users'
+    | '/businesses/$businessId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  BusinessesBusinessIdRoute: typeof BusinessesBusinessIdRoute
+  BusinessesBusinessIdRouteRoute: typeof BusinessesBusinessIdRouteRoute
+  BusinessesBusinessIdRoute: typeof BusinessesBusinessIdRouteWithChildren
   BusinessesNewRoute: typeof BusinessesNewRoute
   ApiSyncPullRoute: typeof ApiSyncPullRoute
   ApiSyncPushRoute: typeof ApiSyncPushRoute
@@ -102,6 +212,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/businesses/$businessId': {
+      id: '/businesses/$businessId'
+      path: '/businesses/$businessId'
+      fullPath: '/businesses/$businessId'
+      preLoaderRoute: typeof BusinessesBusinessIdRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/businesses/$businessId': {
@@ -132,12 +249,94 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSyncPushRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/businesses/$businessId/': {
+      id: '/businesses/$businessId/'
+      path: '/'
+      fullPath: '/businesses/$businessId/'
+      preLoaderRoute: typeof BusinessesBusinessIdIndexRouteImport
+      parentRoute: typeof BusinessesBusinessIdRoute
+    }
+    '/businesses/$businessId/customers': {
+      id: '/businesses/$businessId/customers'
+      path: '/customers'
+      fullPath: '/businesses/$businessId/customers'
+      preLoaderRoute: typeof BusinessesBusinessIdCustomersRouteImport
+      parentRoute: typeof BusinessesBusinessIdRoute
+    }
+    '/businesses/$businessId/invoices': {
+      id: '/businesses/$businessId/invoices'
+      path: '/invoices'
+      fullPath: '/businesses/$businessId/invoices'
+      preLoaderRoute: typeof BusinessesBusinessIdInvoicesRouteImport
+      parentRoute: typeof BusinessesBusinessIdRoute
+    }
+    '/businesses/$businessId/products': {
+      id: '/businesses/$businessId/products'
+      path: '/products'
+      fullPath: '/businesses/$businessId/products'
+      preLoaderRoute: typeof BusinessesBusinessIdProductsRouteImport
+      parentRoute: typeof BusinessesBusinessIdRoute
+    }
+    '/businesses/$businessId/purchases': {
+      id: '/businesses/$businessId/purchases'
+      path: '/purchases'
+      fullPath: '/businesses/$businessId/purchases'
+      preLoaderRoute: typeof BusinessesBusinessIdPurchasesRouteImport
+      parentRoute: typeof BusinessesBusinessIdRoute
+    }
+    '/businesses/$businessId/suppliers': {
+      id: '/businesses/$businessId/suppliers'
+      path: '/suppliers'
+      fullPath: '/businesses/$businessId/suppliers'
+      preLoaderRoute: typeof BusinessesBusinessIdSuppliersRouteImport
+      parentRoute: typeof BusinessesBusinessIdRoute
+    }
+    '/businesses/$businessId/sync': {
+      id: '/businesses/$businessId/sync'
+      path: '/sync'
+      fullPath: '/businesses/$businessId/sync'
+      preLoaderRoute: typeof BusinessesBusinessIdSyncRouteImport
+      parentRoute: typeof BusinessesBusinessIdRoute
+    }
+    '/businesses/$businessId/users': {
+      id: '/businesses/$businessId/users'
+      path: '/users'
+      fullPath: '/businesses/$businessId/users'
+      preLoaderRoute: typeof BusinessesBusinessIdUsersRouteImport
+      parentRoute: typeof BusinessesBusinessIdRoute
+    }
   }
 }
 
+interface BusinessesBusinessIdRouteChildren {
+  BusinessesBusinessIdCustomersRoute: typeof BusinessesBusinessIdCustomersRoute
+  BusinessesBusinessIdInvoicesRoute: typeof BusinessesBusinessIdInvoicesRoute
+  BusinessesBusinessIdProductsRoute: typeof BusinessesBusinessIdProductsRoute
+  BusinessesBusinessIdPurchasesRoute: typeof BusinessesBusinessIdPurchasesRoute
+  BusinessesBusinessIdSuppliersRoute: typeof BusinessesBusinessIdSuppliersRoute
+  BusinessesBusinessIdSyncRoute: typeof BusinessesBusinessIdSyncRoute
+  BusinessesBusinessIdUsersRoute: typeof BusinessesBusinessIdUsersRoute
+  BusinessesBusinessIdIndexRoute: typeof BusinessesBusinessIdIndexRoute
+}
+
+const BusinessesBusinessIdRouteChildren: BusinessesBusinessIdRouteChildren = {
+  BusinessesBusinessIdCustomersRoute: BusinessesBusinessIdCustomersRoute,
+  BusinessesBusinessIdInvoicesRoute: BusinessesBusinessIdInvoicesRoute,
+  BusinessesBusinessIdProductsRoute: BusinessesBusinessIdProductsRoute,
+  BusinessesBusinessIdPurchasesRoute: BusinessesBusinessIdPurchasesRoute,
+  BusinessesBusinessIdSuppliersRoute: BusinessesBusinessIdSuppliersRoute,
+  BusinessesBusinessIdSyncRoute: BusinessesBusinessIdSyncRoute,
+  BusinessesBusinessIdUsersRoute: BusinessesBusinessIdUsersRoute,
+  BusinessesBusinessIdIndexRoute: BusinessesBusinessIdIndexRoute,
+}
+
+const BusinessesBusinessIdRouteWithChildren =
+  BusinessesBusinessIdRoute._addFileChildren(BusinessesBusinessIdRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  BusinessesBusinessIdRoute: BusinessesBusinessIdRoute,
+  BusinessesBusinessIdRouteRoute: BusinessesBusinessIdRouteRoute,
+  BusinessesBusinessIdRoute: BusinessesBusinessIdRouteWithChildren,
   BusinessesNewRoute: BusinessesNewRoute,
   ApiSyncPullRoute: ApiSyncPullRoute,
   ApiSyncPushRoute: ApiSyncPushRoute,
