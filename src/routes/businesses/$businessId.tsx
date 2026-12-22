@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { BusinessForm } from "../../components/BusinessForm";
 import { getBusinessById } from "../../server/businesses";
 import type { BusinessType } from "../../lib/business-features";
+import { BusinessUsersPanel } from "#/components/BusinessUsersPanel";
 
 export const Route = createFileRoute("/businesses/$businessId")({
   loader: async ({ params }) => {
@@ -44,6 +45,7 @@ function EditBusinessPage() {
             features: business.features,
           }}
         />
+        <BusinessUsersPanel businessId={business.id} />
       </div>
     </div>
   );

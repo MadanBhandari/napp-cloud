@@ -18,11 +18,23 @@ export const businessTypeEnum = pgEnum("business_type", [
   "CONTENT",
 ]);
 
+export const userRoleEnum = pgEnum("user_role", [
+  "SUPER_ADMIN",
+  "OWNER",
+  "STAFF",
+  "CASHIER",
+]);
+
 export const invoiceStatusEnum = pgEnum("invoice_status", [
   "DRAFT",
   "ISSUED",
   "PAID",
   "VOID",
+]);
+
+export const khataEntryTypeEnum = pgEnum("khata_entry_type", [
+  "CREDIT",
+  "PAYMENT",
 ]);
 
 export interface BusinessFeatureFlags {
@@ -37,6 +49,10 @@ export interface BusinessFeatureFlags {
   subscriptionAccess: boolean;
   offlinePosSync: boolean;
 }
+
+// ---------------------------------------------------------------------------
+// 1. Businesses (Tenants)
+// ---------------------------------------------------------------------------
 
 export const businesses = pgTable("businesses", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -57,6 +73,61 @@ export const businesses = pgTable("businesses", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// ---------------------------------------------------------------------------
+// 2. Users (Owners, Staff & Cashiers — scoped by business_id)
+// ---------------------------------------------------------------------------
+
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    // Null only for platform SUPER_ADMIN who can view all businesses
+    businessId: uuid("business_id").references(() => businesses.id, {
+      onDelete: "cascade",
+    }),
+    syncUid: text("sync_uid").notNull(),
+    fullName: text("full_name").notNull(),
+    email: text("email").notNull().unique(),
+    phone: text("phone"),
+    role: userRoleEnum("role").notNull().default("STAFF"),
+    // For cloud dashboard login
+    passwordHash: text("password_hash").notNull(),
+    // For offline POS PIN unlock (synced down to napp SQLite)
+    pinHash: text("pin_hash"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("idx_users_business_uid").on(t.businessId, t.syncUid),
+    index("idx_users_business").on(t.businessId),
+  ]
+);
+
+// ---------------------------------------------------------------------------
+// 3. Shop Settings (Mirrors napp local shop_settings)
+// ---------------------------------------------------------------------------
+
+export const shopSettings = pgTable("shop_settings", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  businessId: uuid("business_id")
+    .notNull()
+    .unique()
+    .references(() => businesses.id, { onDelete: "cascade" }),
+  shopNameEn: text("shop_name_en").notNull(),
+  shopNameNp: text("shop_name_np"),
+  panVatNumber: text("pan_vat_number"),
+  address: text("address"),
+  phone: text("phone"),
+  receiptFooter: text("receipt_footer"),
+  currentFiscalYear: text("current_fiscal_year").notNull().default("2083/84"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// ---------------------------------------------------------------------------
+// 4. Products & Bulk Units (Carton / Case / Box conversions)
+// ---------------------------------------------------------------------------
+
 export const products = pgTable(
   "products",
   {
@@ -67,12 +138,12 @@ export const products = pgTable(
     syncUid: text("sync_uid").notNull(),
     skuCode: text("sku_code").notNull(),
     barcode: text("barcode"),
-    name: text("name").notNull(),
+    nameEn: text("name_en").notNull(),
     nameNp: text("name_np"),
     category: text("category").notNull().default("OTHER"),
     brand: text("brand").notNull().default("Generic"),
-    unitName: text("unit_name").notNull().default("pkt"),
-    unitPricePaisa: integer("unit_price_paisa").notNull(),
+    baseUnitName: text("base_unit_name").notNull().default("pkt"),
+    mrpPaisa: integer("mrp_paisa").notNull(),
     isVatExempt: boolean("is_vat_exempt").notNull().default(false),
     reorderLevelBase: integer("reorder_level_base").notNull().default(24),
     isActive: boolean("is_active").notNull().default(true),
@@ -86,8 +157,66 @@ export const products = pgTable(
   ]
 );
 
-export const customers = pgTable(
-  "customers",
+export const productUnits = pgTable(
+  "product_units",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    unitName: text("unit_name").notNull(), // e.g. 'Carton (30)'
+    conversionFactor: integer("conversion_factor").notNull(), // 30 base units
+    bulkBarcode: text("bulk_barcode"),
+    bulkSellingPricePaisa: integer("bulk_selling_price_paisa"),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("idx_product_units_product").on(t.productId),
+    index("idx_product_units_business").on(t.businessId),
+  ]
+);
+
+// ---------------------------------------------------------------------------
+// 5. Stock Batches (FEFO Inventory & Distributor Purchases)
+// ---------------------------------------------------------------------------
+
+export const stockBatches = pgTable(
+  "stock_batches",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    syncUid: text("sync_uid").notNull(),
+    batchNumber: text("batch_number"),
+    supplierName: text("supplier_name"),
+    initialQtyBase: integer("initial_qty_base").notNull(),
+    remainingQtyBase: integer("remaining_qty_base").notNull(),
+    costPricePerBasePaisa: integer("cost_price_per_base_paisa").notNull(),
+    expiryDateAd: text("expiry_date_ad"),
+    receivedDateBs: text("received_date_bs").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("idx_stock_batches_business_uid").on(t.businessId, t.syncUid),
+    index("idx_stock_batches_business").on(t.businessId),
+    index("idx_stock_batches_product").on(t.productId),
+  ]
+);
+
+// ---------------------------------------------------------------------------
+// 6. Khata Customers & Udharo Entries
+// ---------------------------------------------------------------------------
+
+export const khataCustomers = pgTable(
+  "khata_customers",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     businessId: uuid("business_id")
@@ -99,15 +228,46 @@ export const customers = pgTable(
     email: text("email"),
     panNumber: text("pan_number"),
     address: text("address"),
-    udharoBalancePaisa: integer("udharo_balance_paisa").notNull().default(0),
+    balancePaisa: integer("balance_paisa").notNull().default(0),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (t) => [
-    uniqueIndex("idx_customers_business_uid").on(t.businessId, t.syncUid),
-    index("idx_customers_business").on(t.businessId),
+    uniqueIndex("idx_khata_customers_business_uid").on(t.businessId, t.syncUid),
+    index("idx_khata_customers_business").on(t.businessId),
   ]
 );
+
+export const khataEntries = pgTable(
+  "khata_entries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => khataCustomers.id, { onDelete: "cascade" }),
+    syncUid: text("sync_uid").notNull(),
+    entryType: khataEntryTypeEnum("entry_type").notNull(),
+    amountPaisa: integer("amount_paisa").notNull(),
+    dateBs: text("date_bs").notNull(),
+    notes: text("notes"),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("idx_khata_entries_business_uid").on(t.businessId, t.syncUid),
+    index("idx_khata_entries_customer").on(t.customerId),
+    index("idx_khata_entries_business").on(t.businessId),
+  ]
+);
+
+// ---------------------------------------------------------------------------
+// 7. Invoices & Invoice Items
+// ---------------------------------------------------------------------------
 
 export const invoices = pgTable(
   "invoices",
@@ -116,18 +276,24 @@ export const invoices = pgTable(
     businessId: uuid("business_id")
       .notNull()
       .references(() => businesses.id, { onDelete: "cascade" }),
-    customerId: uuid("customer_id").references(() => customers.id, {
+    customerId: uuid("customer_id").references(() => khataCustomers.id, {
+      onDelete: "set null",
+    }),
+    cashierUserId: uuid("cashier_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
     syncUid: text("sync_uid").notNull(),
     fiscalYear: text("fiscal_year").notNull(),
     invoiceNumber: text("invoice_number").notNull(),
     dateBs: text("date_bs").notNull(),
+    dateAd: text("date_ad"),
     subtotalPaisa: integer("subtotal_paisa").notNull(),
     discountPaisa: integer("discount_paisa").notNull().default(0),
     vatAmountPaisa: integer("vat_amount_paisa").notNull().default(0),
     grandTotalPaisa: integer("grand_total_paisa").notNull(),
     paymentMethod: text("payment_method").notNull().default("CASH"),
+    cashTenderedPaisa: integer("cash_tendered_paisa"),
+    changeReturnedPaisa: integer("change_returned_paisa"),
     status: invoiceStatusEnum("status").notNull().default("ISSUED"),
     notes: text("notes"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -157,64 +323,12 @@ export const invoiceItems = pgTable(
       onDelete: "set null",
     }),
     description: text("description").notNull(),
-    qty: integer("qty").notNull(),
+    qtyBase: integer("qty_base").notNull(),
     unitPricePaisa: integer("unit_price_paisa").notNull(),
     lineTotalPaisa: integer("line_total_paisa").notNull(),
   },
   (t) => [
     index("idx_invoice_items_invoice").on(t.invoiceId),
     index("idx_invoice_items_business").on(t.businessId),
-  ]
-);
-
-export const stockBatches = pgTable(
-  "stock_batches",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    businessId: uuid("business_id")
-      .notNull()
-      .references(() => businesses.id, { onDelete: "cascade" }),
-    productId: uuid("product_id").references(() => products.id, {
-      onDelete: "set null",
-    }),
-    syncUid: text("sync_uid").notNull(),
-    skuCode: text("sku_code").notNull(),
-    batchNumber: text("batch_number"),
-    supplierName: text("supplier_name"),
-    initialQtyBase: integer("initial_qty_base").notNull(),
-    remainingQtyBase: integer("remaining_qty_base").notNull(),
-    costPricePerBasePaisa: integer("cost_price_per_base_paisa").notNull(),
-    expiryDateAd: text("expiry_date_ad"),
-    receivedDateBs: text("received_date_bs").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (t) => [
-    uniqueIndex("idx_stock_batches_business_uid").on(t.businessId, t.syncUid),
-    index("idx_stock_batches_business").on(t.businessId),
-  ]
-);
-
-export const khataEntries = pgTable(
-  "khata_entries",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    businessId: uuid("business_id")
-      .notNull()
-      .references(() => businesses.id, { onDelete: "cascade" }),
-    customerId: uuid("customer_id").references(() => customers.id, {
-      onDelete: "set null",
-    }),
-    syncUid: text("sync_uid").notNull(),
-    customerName: text("customer_name").notNull(),
-    entryType: text("entry_type").notNull(), // 'CREDIT' | 'PAYMENT'
-    amountPaisa: integer("amount_paisa").notNull(),
-    dateBs: text("date_bs").notNull(),
-    notes: text("notes"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (t) => [
-    uniqueIndex("idx_khata_entries_business_uid").on(t.businessId, t.syncUid),
-    index("idx_khata_entries_business").on(t.businessId),
   ]
 );
