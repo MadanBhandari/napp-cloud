@@ -17,8 +17,10 @@ import { Route as ApiSyncPushRouteImport } from './routes/api/sync/push'
 import { Route as BusinessesBusinessIdIndexRouteImport } from './routes/businesses/$businessId/index'
 import { Route as BusinessesBusinessIdCustomersRouteImport } from './routes/businesses/$businessId/customers'
 import { Route as BusinessesBusinessIdInvoicesRouteImport } from './routes/businesses/$businessId/invoices'
+import { Route as BusinessesBusinessIdPosRouteImport } from './routes/businesses/$businessId/pos'
 import { Route as BusinessesBusinessIdProductsRouteImport } from './routes/businesses/$businessId/products'
 import { Route as BusinessesBusinessIdPurchasesRouteImport } from './routes/businesses/$businessId/purchases'
+import { Route as BusinessesBusinessIdSettingsRouteImport } from './routes/businesses/$businessId/settings'
 import { Route as BusinessesBusinessIdSuppliersRouteImport } from './routes/businesses/$businessId/suppliers'
 import { Route as BusinessesBusinessIdSyncRouteImport } from './routes/businesses/$businessId/sync'
 import { Route as BusinessesBusinessIdUsersRouteImport } from './routes/businesses/$businessId/users'
@@ -67,6 +69,11 @@ const BusinessesBusinessIdInvoicesRoute =
     path: '/invoices',
     getParentRoute: () => BusinessesBusinessIdRouteRoute,
   } as any)
+const BusinessesBusinessIdPosRoute = BusinessesBusinessIdPosRouteImport.update({
+  id: '/pos',
+  path: '/pos',
+  getParentRoute: () => BusinessesBusinessIdRouteRoute,
+} as any)
 const BusinessesBusinessIdProductsRoute =
   BusinessesBusinessIdProductsRouteImport.update({
     id: '/products',
@@ -77,6 +84,12 @@ const BusinessesBusinessIdPurchasesRoute =
   BusinessesBusinessIdPurchasesRouteImport.update({
     id: '/purchases',
     path: '/purchases',
+    getParentRoute: () => BusinessesBusinessIdRouteRoute,
+  } as any)
+const BusinessesBusinessIdSettingsRoute =
+  BusinessesBusinessIdSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
     getParentRoute: () => BusinessesBusinessIdRouteRoute,
   } as any)
 const BusinessesBusinessIdSuppliersRoute =
@@ -106,8 +119,10 @@ export interface FileRoutesByFullPath {
   '/api/sync/push': typeof ApiSyncPushRoute
   '/businesses/$businessId/customers': typeof BusinessesBusinessIdCustomersRoute
   '/businesses/$businessId/invoices': typeof BusinessesBusinessIdInvoicesRoute
+  '/businesses/$businessId/pos': typeof BusinessesBusinessIdPosRoute
   '/businesses/$businessId/products': typeof BusinessesBusinessIdProductsRoute
   '/businesses/$businessId/purchases': typeof BusinessesBusinessIdPurchasesRoute
+  '/businesses/$businessId/settings': typeof BusinessesBusinessIdSettingsRoute
   '/businesses/$businessId/suppliers': typeof BusinessesBusinessIdSuppliersRoute
   '/businesses/$businessId/sync': typeof BusinessesBusinessIdSyncRoute
   '/businesses/$businessId/users': typeof BusinessesBusinessIdUsersRoute
@@ -120,8 +135,10 @@ export interface FileRoutesByTo {
   '/api/sync/push': typeof ApiSyncPushRoute
   '/businesses/$businessId/customers': typeof BusinessesBusinessIdCustomersRoute
   '/businesses/$businessId/invoices': typeof BusinessesBusinessIdInvoicesRoute
+  '/businesses/$businessId/pos': typeof BusinessesBusinessIdPosRoute
   '/businesses/$businessId/products': typeof BusinessesBusinessIdProductsRoute
   '/businesses/$businessId/purchases': typeof BusinessesBusinessIdPurchasesRoute
+  '/businesses/$businessId/settings': typeof BusinessesBusinessIdSettingsRoute
   '/businesses/$businessId/suppliers': typeof BusinessesBusinessIdSuppliersRoute
   '/businesses/$businessId/sync': typeof BusinessesBusinessIdSyncRoute
   '/businesses/$businessId/users': typeof BusinessesBusinessIdUsersRoute
@@ -136,8 +153,10 @@ export interface FileRoutesById {
   '/api/sync/push': typeof ApiSyncPushRoute
   '/businesses/$businessId/customers': typeof BusinessesBusinessIdCustomersRoute
   '/businesses/$businessId/invoices': typeof BusinessesBusinessIdInvoicesRoute
+  '/businesses/$businessId/pos': typeof BusinessesBusinessIdPosRoute
   '/businesses/$businessId/products': typeof BusinessesBusinessIdProductsRoute
   '/businesses/$businessId/purchases': typeof BusinessesBusinessIdPurchasesRoute
+  '/businesses/$businessId/settings': typeof BusinessesBusinessIdSettingsRoute
   '/businesses/$businessId/suppliers': typeof BusinessesBusinessIdSuppliersRoute
   '/businesses/$businessId/sync': typeof BusinessesBusinessIdSyncRoute
   '/businesses/$businessId/users': typeof BusinessesBusinessIdUsersRoute
@@ -153,8 +172,10 @@ export interface FileRouteTypes {
     | '/api/sync/push'
     | '/businesses/$businessId/customers'
     | '/businesses/$businessId/invoices'
+    | '/businesses/$businessId/pos'
     | '/businesses/$businessId/products'
     | '/businesses/$businessId/purchases'
+    | '/businesses/$businessId/settings'
     | '/businesses/$businessId/suppliers'
     | '/businesses/$businessId/sync'
     | '/businesses/$businessId/users'
@@ -167,8 +188,10 @@ export interface FileRouteTypes {
     | '/api/sync/push'
     | '/businesses/$businessId/customers'
     | '/businesses/$businessId/invoices'
+    | '/businesses/$businessId/pos'
     | '/businesses/$businessId/products'
     | '/businesses/$businessId/purchases'
+    | '/businesses/$businessId/settings'
     | '/businesses/$businessId/suppliers'
     | '/businesses/$businessId/sync'
     | '/businesses/$businessId/users'
@@ -182,8 +205,10 @@ export interface FileRouteTypes {
     | '/api/sync/push'
     | '/businesses/$businessId/customers'
     | '/businesses/$businessId/invoices'
+    | '/businesses/$businessId/pos'
     | '/businesses/$businessId/products'
     | '/businesses/$businessId/purchases'
+    | '/businesses/$businessId/settings'
     | '/businesses/$businessId/suppliers'
     | '/businesses/$businessId/sync'
     | '/businesses/$businessId/users'
@@ -256,6 +281,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BusinessesBusinessIdInvoicesRouteImport
       parentRoute: typeof BusinessesBusinessIdRouteRoute
     }
+    '/businesses/$businessId/pos': {
+      id: '/businesses/$businessId/pos'
+      path: '/pos'
+      fullPath: '/businesses/$businessId/pos'
+      preLoaderRoute: typeof BusinessesBusinessIdPosRouteImport
+      parentRoute: typeof BusinessesBusinessIdRouteRoute
+    }
     '/businesses/$businessId/products': {
       id: '/businesses/$businessId/products'
       path: '/products'
@@ -268,6 +300,13 @@ declare module '@tanstack/react-router' {
       path: '/purchases'
       fullPath: '/businesses/$businessId/purchases'
       preLoaderRoute: typeof BusinessesBusinessIdPurchasesRouteImport
+      parentRoute: typeof BusinessesBusinessIdRouteRoute
+    }
+    '/businesses/$businessId/settings': {
+      id: '/businesses/$businessId/settings'
+      path: '/settings'
+      fullPath: '/businesses/$businessId/settings'
+      preLoaderRoute: typeof BusinessesBusinessIdSettingsRouteImport
       parentRoute: typeof BusinessesBusinessIdRouteRoute
     }
     '/businesses/$businessId/suppliers': {
@@ -297,8 +336,10 @@ declare module '@tanstack/react-router' {
 interface BusinessesBusinessIdRouteRouteChildren {
   BusinessesBusinessIdCustomersRoute: typeof BusinessesBusinessIdCustomersRoute
   BusinessesBusinessIdInvoicesRoute: typeof BusinessesBusinessIdInvoicesRoute
+  BusinessesBusinessIdPosRoute: typeof BusinessesBusinessIdPosRoute
   BusinessesBusinessIdProductsRoute: typeof BusinessesBusinessIdProductsRoute
   BusinessesBusinessIdPurchasesRoute: typeof BusinessesBusinessIdPurchasesRoute
+  BusinessesBusinessIdSettingsRoute: typeof BusinessesBusinessIdSettingsRoute
   BusinessesBusinessIdSuppliersRoute: typeof BusinessesBusinessIdSuppliersRoute
   BusinessesBusinessIdSyncRoute: typeof BusinessesBusinessIdSyncRoute
   BusinessesBusinessIdUsersRoute: typeof BusinessesBusinessIdUsersRoute
@@ -309,8 +350,10 @@ const BusinessesBusinessIdRouteRouteChildren: BusinessesBusinessIdRouteRouteChil
   {
     BusinessesBusinessIdCustomersRoute: BusinessesBusinessIdCustomersRoute,
     BusinessesBusinessIdInvoicesRoute: BusinessesBusinessIdInvoicesRoute,
+    BusinessesBusinessIdPosRoute: BusinessesBusinessIdPosRoute,
     BusinessesBusinessIdProductsRoute: BusinessesBusinessIdProductsRoute,
     BusinessesBusinessIdPurchasesRoute: BusinessesBusinessIdPurchasesRoute,
+    BusinessesBusinessIdSettingsRoute: BusinessesBusinessIdSettingsRoute,
     BusinessesBusinessIdSuppliersRoute: BusinessesBusinessIdSuppliersRoute,
     BusinessesBusinessIdSyncRoute: BusinessesBusinessIdSyncRoute,
     BusinessesBusinessIdUsersRoute: BusinessesBusinessIdUsersRoute,

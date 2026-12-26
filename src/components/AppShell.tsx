@@ -44,8 +44,14 @@ export function AppShell({
     ? [
         {
           key: "biz-overview",
-          label: "Overview & Settings",
+          label: "Overview",
           to: "/businesses/$businessId",
+          params: { businessId: activeBusiness.id },
+        },
+        {
+          key: "pos",
+          label: "POS Checkout",
+          to: "/businesses/$businessId/pos",
           params: { businessId: activeBusiness.id },
         },
         {
@@ -88,6 +94,12 @@ export function AppShell({
           key: "sync",
           label: "Sync & Tokens",
           to: "/businesses/$businessId/sync",
+          params: { businessId: activeBusiness.id },
+        },
+        {
+          key: "settings",
+          label: "Shop Settings",
+          to: "/businesses/$businessId/settings",
           params: { businessId: activeBusiness.id },
         },
       ]
