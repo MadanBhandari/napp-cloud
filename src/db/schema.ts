@@ -59,7 +59,9 @@ export const businesses = pgTable("businesses", {
   slug: text("slug").notNull().unique(),
   name: text("name").notNull(),
   nameNp: text("name_np"),
-  businessType: businessTypeEnum("business_type").notNull().default("RETAIL_POS"),
+  businessType: businessTypeEnum("business_type")
+    .notNull()
+    .default("RETAIL_POS"),
   panNumber: text("pan_number"),
   taxMode: text("tax_mode").notNull().default("PAN"),
   phone: text("phone").notNull(),
@@ -101,7 +103,7 @@ export const users = pgTable(
   (t) => [
     uniqueIndex("idx_users_business_uid").on(t.businessId, t.syncUid),
     index("idx_users_business").on(t.businessId),
-  ]
+  ],
 );
 
 // ---------------------------------------------------------------------------
@@ -127,6 +129,46 @@ export const shopSettings = pgTable("shop_settings", {
 // ---------------------------------------------------------------------------
 // 4. Products & Bulk Units (Carton / Case / Box conversions)
 // ---------------------------------------------------------------------------
+export const categories = pgTable(
+  "categories",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    nameNp: text("name_np"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("idx_categories_business_name").on(t.businessId, t.name),
+    index("idx_categories_business").on(t.businessId),
+  ],
+);
+
+export const suppliers = pgTable(
+  "suppliers",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    contactPerson: text("contact_person"),
+    phone: text("phone"),
+    panNumber: text("pan_number"),
+    address: text("address"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("idx_suppliers_business_name").on(t.businessId, t.name),
+    index("idx_suppliers_business").on(t.businessId),
+  ],
+);
 
 export const products = pgTable(
   "products",
@@ -149,12 +191,18 @@ export const products = pgTable(
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
+    categoryId: uuid("category_id").references(() => categories.id, {
+      onDelete: "set null",
+    }),
+    supplierId: uuid("supplier_id").references(() => suppliers.id, {
+      onDelete: "set null",
+    }),
   },
   (t) => [
     uniqueIndex("idx_products_business_sku").on(t.businessId, t.skuCode),
     uniqueIndex("idx_products_business_uid").on(t.businessId, t.syncUid),
     index("idx_products_business").on(t.businessId),
-  ]
+  ],
 );
 
 export const productUnits = pgTable(
@@ -176,7 +224,7 @@ export const productUnits = pgTable(
   (t) => [
     index("idx_product_units_product").on(t.productId),
     index("idx_product_units_business").on(t.businessId),
-  ]
+  ],
 );
 
 // ---------------------------------------------------------------------------
@@ -196,6 +244,9 @@ export const stockBatches = pgTable(
     syncUid: text("sync_uid").notNull(),
     batchNumber: text("batch_number"),
     supplierName: text("supplier_name"),
+    supplierId: uuid("supplier_id").references(() => suppliers.id, {
+      onDelete: "set null",
+    }),
     initialQtyBase: integer("initial_qty_base").notNull(),
     remainingQtyBase: integer("remaining_qty_base").notNull(),
     costPricePerBasePaisa: integer("cost_price_per_base_paisa").notNull(),
@@ -208,7 +259,7 @@ export const stockBatches = pgTable(
     uniqueIndex("idx_stock_batches_business_uid").on(t.businessId, t.syncUid),
     index("idx_stock_batches_business").on(t.businessId),
     index("idx_stock_batches_product").on(t.productId),
-  ]
+  ],
 );
 
 // ---------------------------------------------------------------------------
@@ -235,7 +286,7 @@ export const khataCustomers = pgTable(
   (t) => [
     uniqueIndex("idx_khata_customers_business_uid").on(t.businessId, t.syncUid),
     index("idx_khata_customers_business").on(t.businessId),
-  ]
+  ],
 );
 
 export const khataEntries = pgTable(
@@ -262,7 +313,7 @@ export const khataEntries = pgTable(
     uniqueIndex("idx_khata_entries_business_uid").on(t.businessId, t.syncUid),
     index("idx_khata_entries_customer").on(t.customerId),
     index("idx_khata_entries_business").on(t.businessId),
-  ]
+  ],
 );
 
 // ---------------------------------------------------------------------------
@@ -303,10 +354,10 @@ export const invoices = pgTable(
     uniqueIndex("idx_invoices_business_fy_no").on(
       t.businessId,
       t.fiscalYear,
-      t.invoiceNumber
+      t.invoiceNumber,
     ),
     index("idx_invoices_business").on(t.businessId),
-  ]
+  ],
 );
 
 export const invoiceItems = pgTable(
@@ -330,5 +381,5 @@ export const invoiceItems = pgTable(
   (t) => [
     index("idx_invoice_items_invoice").on(t.invoiceId),
     index("idx_invoice_items_business").on(t.businessId),
-  ]
+  ],
 );

@@ -5,14 +5,17 @@ import {
   listBusinessStockBatches,
   receiveStockBatch,
 } from "#/server/purchases";
+import { QuickSupplierModal } from "#/components/QuickCreateModals";
+import { listBusinessSuppliers } from "#/server/suppliers";
 
 export const Route = createFileRoute("/businesses/$businessId/purchases")({
   loader: async ({ params }) => {
-    const [batches, products] = await Promise.all([
+    const [batches, products, suppliers] = await Promise.all([
       listBusinessStockBatches({ data: { businessId: params.businessId } }),
       listBusinessProducts({ data: { businessId: params.businessId } }),
+      listBusinessSuppliers({ data: { businessId: params.businessId } }),
     ]);
-    return { batches, products };
+    return { batches, products, suppliers };
   },
   component: BusinessPurchasesPage,
 });
@@ -31,14 +34,19 @@ function BusinessPurchasesPage() {
   const [batches, setBatches] = useState(initialData.batches);
   const products = initialData.products;
 
+  const [suppliers, setSuppliers] = useState(initialData.suppliers);
+  
   const [showForm, setShowForm] = useState(false);
   const [productId, setProductId] = useState(products[0]?.id ?? "");
   const [batchNumber, setBatchNumber] = useState("");
   const [supplierName, setSupplierName] = useState("");
+  const [supplierId, setSupplierId] = useState("");
   const [qtyBase, setQtyBase] = useState("");
   const [costNpr, setCostNpr] = useState("");
   const [expiryDateAd, setExpiryDateAd] = useState("");
   const [receivedDateBs, setReceivedDateBs] = useState("2083-09-07");
+
+  const [supplierModalOpen, setSupplierModalOpen] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -78,6 +86,7 @@ function BusinessPurchasesPage() {
           productId,
           batchNumber: batchNumber || undefined,
           supplierName: supplierName || undefined,
+          supplierId: supplierId || undefined, // TODO: support selecting supplier from existing list
           qtyBase: parsedQty,
           costPricePerBasePaisa: costPaisa,
           expiryDateAd: expiryDateAd || undefined,
@@ -87,6 +96,7 @@ function BusinessPurchasesPage() {
 
       setBatchNumber("");
       setSupplierName("");
+      setSupplierId("");
       setQtyBase("");
       setCostNpr("");
       setExpiryDateAd("");
@@ -94,7 +104,7 @@ function BusinessPurchasesPage() {
       await reloadBatches();
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "Failed to receive stock batch."
+        err instanceof Error ? err.message : "Failed to receive stock batch.",
       );
     } finally {
       setSaving(false);
@@ -158,12 +168,45 @@ function BusinessPurchasesPage() {
               className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-mono"
             />
 
-            <input
+            {/* <input
               type="text"
               value={supplierName}
               onChange={(e) => setSupplierName(e.target.value)}
               placeholder="Supplier / Distributor"
               className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+            /> */}
+            <div className="flex gap-1.5">
+              <select
+                value={supplierId}
+                onChange={(e) => setSupplierId(e.target.value)}
+                className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+              >
+                <option value="">Select Supplier (optional)</option>
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => setSupplierModalOpen(true)}
+                className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shrink-0"
+              >
+                + New
+              </button>
+            </div>
+
+            <QuickSupplierModal
+              businessId={businessId}
+              open={supplierModalOpen}
+              onClose={() => setSupplierModalOpen(false)}
+              onCreated={(sup) => {
+                setSuppliers((prev) =>
+                  [...prev, sup].sort((a, b) => a.name.localeCompare(b.name)),
+                );
+                setSupplierId(sup.id);
+              }}
             />
 
             <input
@@ -239,7 +282,9 @@ function BusinessPurchasesPage() {
             {batches.map((b) => (
               <tr key={b.id} className="hover:bg-slate-50">
                 <td className="py-2.5 px-3">
-                  <div className="font-bold text-slate-900">{b.productName}</div>
+                  <div className="font-bold text-slate-900">
+                    {b.productName}
+                  </div>
                   <div className="text-xs font-mono text-slate-500">
                     {b.skuCode}
                   </div>
