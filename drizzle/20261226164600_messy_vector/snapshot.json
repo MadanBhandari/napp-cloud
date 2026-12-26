@@ -1,0 +1,904 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ca49da00-c238-4155-9543-ef30c9a6881b",
+  "prevIds": [
+    "940e5729-1dc7-4650-9206-b93284a2674e"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "content_status"
+      ],
+      "writes": [
+        "s|enum|public.content_status",
+        "n|enum|public.content_status",
+        "e|enum|public.content_status",
+        "n|type|public.content_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "social_platform"
+      ],
+      "writes": [
+        "s|enum|public.social_platform",
+        "n|enum|public.social_platform",
+        "e|enum|public.social_platform",
+        "n|type|public.social_platform"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "content_posts"
+      ],
+      "writes": [
+        "s|tbl|public.content_posts",
+        "n|tbl|public.content_posts",
+        "e|tbl|public.content_posts",
+        "n|rel|public.content_posts",
+        "n|type|public.content_posts",
+        "n|rel|public.content_posts_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.social_platform",
+        "n|enum|public.content_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "social_pages"
+      ],
+      "writes": [
+        "s|tbl|public.social_pages",
+        "n|tbl|public.social_pages",
+        "e|tbl|public.social_pages",
+        "n|rel|public.social_pages",
+        "n|type|public.social_pages",
+        "n|rel|public.social_pages_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.social_platform"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "content_posts",
+        "idx_content_posts_business"
+      ],
+      "writes": [
+        "s|idx|public.idx_content_posts_business",
+        "n|idx|public.idx_content_posts_business",
+        "e|idx|public.idx_content_posts_business",
+        "n|rel|public.idx_content_posts_business"
+      ],
+      "reads": [
+        "n|tbl|public.content_posts",
+        "n|sch|public",
+        "n|col|public.content_posts.business_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "content_posts",
+        "idx_content_posts_status"
+      ],
+      "writes": [
+        "s|idx|public.idx_content_posts_status",
+        "n|idx|public.idx_content_posts_status",
+        "e|idx|public.idx_content_posts_status",
+        "n|rel|public.idx_content_posts_status"
+      ],
+      "reads": [
+        "n|tbl|public.content_posts",
+        "n|sch|public",
+        "n|col|public.content_posts.business_id",
+        "n|col|public.content_posts.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "social_pages",
+        "idx_social_pages_business"
+      ],
+      "writes": [
+        "s|idx|public.idx_social_pages_business",
+        "n|idx|public.idx_social_pages_business",
+        "e|idx|public.idx_social_pages_business",
+        "n|rel|public.idx_social_pages_business"
+      ],
+      "reads": [
+        "n|tbl|public.social_pages",
+        "n|sch|public",
+        "n|col|public.social_pages.business_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "content_posts"
+      ],
+      "writes": [
+        "s|fk|public.content_posts.content_posts_business_id_businesses_id_fkey",
+        "n|fk|public.content_posts.content_posts_business_id_businesses_id_fkey",
+        "e|fk|public.content_posts.content_posts_business_id_businesses_id_fkey",
+        "n|con|public.content_posts.content_posts_business_id_businesses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.content_posts",
+        "n|sch|public",
+        "n|tbl|public.businesses",
+        "n|sch|public",
+        "n|col|public.content_posts.business_id",
+        "n|col|public.businesses.id",
+        "e|uniqueness|public.businesses.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "content_posts"
+      ],
+      "writes": [
+        "s|fk|public.content_posts.content_posts_social_page_id_social_pages_id_fkey",
+        "n|fk|public.content_posts.content_posts_social_page_id_social_pages_id_fkey",
+        "e|fk|public.content_posts.content_posts_social_page_id_social_pages_id_fkey",
+        "n|con|public.content_posts.content_posts_social_page_id_social_pages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.content_posts",
+        "n|sch|public",
+        "n|tbl|public.social_pages",
+        "n|sch|public",
+        "n|col|public.content_posts.social_page_id",
+        "n|col|public.social_pages.id",
+        "e|uniqueness|public.social_pages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "content_posts"
+      ],
+      "writes": [
+        "s|fk|public.content_posts.content_posts_created_by_user_id_users_id_fkey",
+        "n|fk|public.content_posts.content_posts_created_by_user_id_users_id_fkey",
+        "e|fk|public.content_posts.content_posts_created_by_user_id_users_id_fkey",
+        "n|con|public.content_posts.content_posts_created_by_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.content_posts",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.content_posts.created_by_user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "social_pages"
+      ],
+      "writes": [
+        "s|fk|public.social_pages.social_pages_business_id_businesses_id_fkey",
+        "n|fk|public.social_pages.social_pages_business_id_businesses_id_fkey",
+        "e|fk|public.social_pages.social_pages_business_id_businesses_id_fkey",
+        "n|con|public.social_pages.social_pages_business_id_businesses_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.social_pages",
+        "n|sch|public",
+        "n|tbl|public.businesses",
+        "n|sch|public",
+        "n|col|public.social_pages.business_id",
+        "n|col|public.businesses.id",
+        "e|uniqueness|public.businesses.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "content_posts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "social_pages",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "content_status",
+        "values": [
+          "IDEA",
+          "DRAFT",
+          "SCHEDULED",
+          "PUBLISHED",
+          "FAILED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "social_platform",
+        "values": [
+          "FACEBOOK",
+          "YOUTUBE",
+          "INSTAGRAM",
+          "TIKTOK",
+          "LINKEDIN",
+          "X"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "business_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "social_page_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "platform",
+        "type": "social_platform",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "caption",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "media_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "content_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'POST'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "hashtags",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "status",
+        "type": "content_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'DRAFT'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "scheduled_for",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "published_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "external_post_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "created_by_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_pages",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_pages",
+        "name": "business_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_pages",
+        "name": "platform",
+        "type": "social_platform",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_pages",
+        "name": "page_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_pages",
+        "name": "handle",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_pages",
+        "name": "page_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_pages",
+        "name": "external_page_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_pages",
+        "name": "access_token_ref",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_pages",
+        "name": "is_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_pages",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_pages",
+        "name": "updated_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "idx_content_posts_business",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "business_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "idx_content_posts_status",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "business_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_pages",
+        "name": "idx_social_pages_business",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "business_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "content_posts_business_id_businesses_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "business_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "businesses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "content_posts_social_page_id_social_pages_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "social_page_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "social_pages",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "content_posts_created_by_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by_user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_pages",
+        "name": "social_pages_business_id_businesses_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "business_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "businesses",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_posts",
+        "name": "content_posts_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_pages",
+        "name": "social_pages_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

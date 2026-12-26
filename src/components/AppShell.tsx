@@ -20,6 +20,7 @@ interface NavItem {
   to: string;
   params?: Record<string, string>;
   badge?: string;
+  exact?: boolean;
 }
 
 export function AppShell({
@@ -47,7 +48,19 @@ export function AppShell({
           label: "Overview",
           to: "/businesses/$businessId",
           params: { businessId: activeBusiness.id },
+          exact: true,
         },
+        // Content-type only
+        ...(activeBusiness.businessType === "CONTENT"
+          ? [
+              {
+                key: "content",
+                label: "Content & Socials",
+                to: "/businesses/$businessId/content",
+                params: { businessId: activeBusiness.id },
+              },
+            ]
+          : []),
         {
           key: "pos",
           label: "POS Checkout",
@@ -105,11 +118,16 @@ export function AppShell({
       ]
     : [];
 
-  const isPathActive = (to: string, params?: Record<string, string>) => {
-    const resolved = params?.businessId
-      ? to.replace("$businessId", params.businessId)
-      : to;
-    if (resolved === "/") return pathname === "/";
+  const isPathActive = (
+    to: string,
+    params?: Record<string, string>,
+    exact?: boolean,
+  ) => {
+    const resolved = to.replace(
+      /\$(\w+)/g,
+      (_, key) => params?.[key] ?? `$${key}`,
+    );
+    if (exact || resolved === "/") return pathname === resolved;
     return pathname === resolved || pathname.startsWith(`${resolved}/`);
   };
 
@@ -213,7 +231,7 @@ export function AppShell({
                 Business Modules
               </p>
               {businessNav.map((item) => {
-                const active = isPathActive(item.to, item.params);
+                const active = isPathActive(item.to, item.params, item.exact);
                 return (
                   <Link
                     key={item.key}

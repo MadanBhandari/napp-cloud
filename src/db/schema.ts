@@ -383,3 +383,76 @@ export const invoiceItems = pgTable(
     index("idx_invoice_items_business").on(t.businessId),
   ],
 );
+
+// content
+
+export const socialPlatformEnum = pgEnum("social_platform", [
+  "FACEBOOK",
+  "YOUTUBE",
+  "INSTAGRAM",
+  "TIKTOK",
+  "LINKEDIN",
+  "X",
+]);
+
+export const contentStatusEnum = pgEnum("content_status", [
+  "IDEA",
+  "DRAFT",
+  "SCHEDULED",
+  "PUBLISHED",
+  "FAILED",
+]);
+
+// Connected Social Pages / Channels per business
+export const socialPages = pgTable(
+  "social_pages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    platform: socialPlatformEnum("platform").notNull(),
+    pageName: text("page_name").notNull(), // e.g. "Nepalijaya Digital Media"
+    handle: text("handle"), // e.g. "@nepalimaya"
+    pageUrl: text("page_url"), // e.g. "https://fb.com/nepalimaya"
+    externalPageId: text("external_page_id"), // Meta Page ID / YT Channel ID
+    accessTokenRef: text("access_token_ref"), // Encrypted token or vault key ref
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [index("idx_social_pages_business").on(t.businessId)]
+);
+
+// Content items & scheduled posts
+export const contentPosts = pgTable(
+  "content_posts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    socialPageId: uuid("social_page_id").references(() => socialPages.id, {
+      onDelete: "set null",
+    }),
+    platform: socialPlatformEnum("platform").notNull(),
+    title: text("title").notNull(),
+    caption: text("caption"),
+    mediaUrl: text("media_url"),
+    contentType: text("content_type").notNull().default("POST"), // POST | REEL | VIDEO | SHORT | CAROUSEL
+    hashtags: text("hashtags"),
+    status: contentStatusEnum("status").notNull().default("DRAFT"),
+    scheduledFor: timestamp("scheduled_for"),
+    publishedAt: timestamp("published_at"),
+    externalPostUrl: text("external_post_url"),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("idx_content_posts_business").on(t.businessId),
+    index("idx_content_posts_status").on(t.businessId, t.status),
+  ]
+);
