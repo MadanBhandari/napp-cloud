@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { and, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
-import { businesses, customers, products } from "@/db/schema";
+import { businesses, khataCustomers as customers, products } from "@/db/schema";
 
 export const Route = createFileRoute("/api/sync/pull")({
   server: {

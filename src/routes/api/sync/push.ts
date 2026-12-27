@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { businesses, customers, invoiceItems, invoices } from "@/db/schema";
+import { businesses, khataCustomers as customers, invoiceItems, invoices } from "@/db/schema";
 
 interface PushChange {
   id: number;
