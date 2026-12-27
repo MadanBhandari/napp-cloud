@@ -4,6 +4,7 @@ import {
   listBusinessUsers,
   updateBusinessUser,
 } from "../server/users";
+import { resetUserPassword } from "#/server/auth";
 
 interface StaffMember {
   id: string;
@@ -14,7 +15,14 @@ interface StaffMember {
   isActive: boolean;
 }
 
-export function BusinessUsersPanel({ businessId }: { businessId: string }) {
+// TODO: Get user role from session and disable certain actions for non-super-admins (e.g., reset password)
+export function BusinessUsersPanel({
+  businessId,
+  currentUserRole = "SUPER_ADMIN",
+}: {
+  businessId: string;
+  currentUserRole?: "SUPER_ADMIN" | "OWNER" | "STAFF" | "CASHIER";
+}) {
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -24,6 +32,9 @@ export function BusinessUsersPanel({ businessId }: { businessId: string }) {
   const [pin, setPin] = useState("");
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [resetTarget, setResetTarget] = useState<StaffMember | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [resetting, setResetting] = useState(false);
 
   const loadStaff = useCallback(async () => {
     const rows = await listBusinessUsers({ data: { businessId } });
@@ -68,6 +79,26 @@ export function BusinessUsersPanel({ businessId }: { businessId: string }) {
       data: { id: member.id, businessId, isActive: !member.isActive },
     });
     await loadStaff();
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTarget) return;
+    setResetting(true);
+    setErrorMsg(null);
+    try {
+      await resetUserPassword({
+        data: { userId: resetTarget.id, newPassword },
+      });
+      setResetTarget(null);
+      setNewPassword("");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to reset password.",
+      );
+    } finally {
+      setResetting(false);
+    }
   };
 
   return (
@@ -189,14 +220,25 @@ export function BusinessUsersPanel({ businessId }: { businessId: string }) {
                     {m.isActive ? "Active" : "Disabled"}
                   </span>
                 </td>
-                <td className="py-2.5 px-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => void handleToggleActive(m)}
-                    className="text-xs font-bold text-slate-700 hover:text-emerald-700"
-                  >
-                    {m.isActive ? "Disable" : "Enable"}
-                  </button>
+                <td className="py-2.5 px-3 text-right space-x-3">
+                  {currentUserRole === "SUPER_ADMIN" && (
+                    <div className="flex justify-end gap-3">
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleActive(m)}
+                        className="text-xs font-bold text-slate-700 hover:text-emerald-700"
+                      >
+                        {m.isActive ? "Disable" : "Enable"} User
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setResetTarget(m)}
+                        className="text-xs font-bold text-amber-700 hover:underline"
+                      >
+                        Reset Password
+                      </button>
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}
@@ -213,6 +255,54 @@ export function BusinessUsersPanel({ businessId }: { businessId: string }) {
           </tbody>
         </table>
       </div>
+      {/* Reset Password Modal */}
+      {resetTarget && currentUserRole === "SUPER_ADMIN" && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+          <form
+            onSubmit={handleResetPassword}
+            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-4"
+          >
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900">
+                Reset Password
+              </h3>
+              <p className="text-xs text-slate-500">
+                Set a new login password for{" "}
+                <strong>{resetTarget.fullName}</strong> ({resetTarget.email}).
+              </p>
+            </div>
+            <input
+              type="password"
+              required
+              minLength={6}
+              autoFocus
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="New password (min 6 chars)"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setResetTarget(null);
+                  setNewPassword("");
+                }}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={resetting}
+                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:bg-slate-400 text-white text-xs font-extrabold"
+              >
+                {resetting ? "Updating..." : "Update Password"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
