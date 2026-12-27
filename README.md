@@ -121,3 +121,13 @@ npx drizzle-kit push
 
 npx tsx src/db/seed.ts
 
+
+## TODOs
+
+---
+Protecting the Other Internal Routes
+src/routes/businesses/new.tsx: Add beforeLoad: () => requireSuperAdmin().
+src/routes/businesses/$businessId/route.tsx: Add beforeLoad: ({ params }) => requireBusinessAccess(params.businessId).
+src/routes/index.tsx: In beforeLoad, call getCurrentUser(): if null → redirect to /login; if SUPER_ADMIN → redirect to /businesses; else if businessId → redirect to /businesses/${user.businessId}.
+Server functions (src/server/*.ts): Remove the unused drizzle-orm import from businesses/index.tsx above, and inside listBusinesses / createBusiness / updateBusiness / listBusinessInvoices / listBusinessProducts, enforce the same session check on the server so direct RPC calls can't bypass route guards. (Note: eq is only needed in the server-side listBusinesses filter if you scope OWNER queries there.)
+---

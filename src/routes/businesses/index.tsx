@@ -1,9 +1,31 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { listBusinesses } from "@/server/businesses";
-import { BUSINESS_TYPE_META, type BusinessType } from "@/lib/business-features";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+// import { eq } from "drizzle-orm";
+import { BUSINESS_TYPE_META, type BusinessType } from "#/lib/business-features";
+// import { requireSuperAdmin } from "#/lib/route-guards";
+import { getCurrentUser } from "#/server/auth";
+import { listBusinesses } from "#/server/businesses";
 
 export const Route = createFileRoute("/businesses/")({
-  loader: () => listBusinesses(),
+  beforeLoad: async () => {
+    const user = await getCurrentUser();
+    if (!user) {
+      throw redirect({ to: "/login" });
+    }
+    if (user.role !== "SUPER_ADMIN") {
+      if (user.businessId) {
+        throw redirect({
+          to: "/businesses/$businessId",
+          params: { businessId: user.businessId },
+        });
+      }
+      throw redirect({ to: "/login" });
+    }
+    return { currentUser: user };
+  },
+  loader: async () => {
+    const allBusinesses = await listBusinesses();
+    return allBusinesses;
+  },
   component: SaaSDashboardPage,
 });
 
@@ -20,7 +42,8 @@ function SaaSDashboardPage() {
               nApp Cloud — Multi-Business SaaS Dashboard
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Onboard businesses, toggle type-specific modules, and issue tenant-isolated invoices.
+              Onboard businesses, toggle type-specific modules, and issue
+              tenant-isolated invoices.
             </p>
           </div>
           <Link
@@ -56,7 +79,7 @@ function SaaSDashboardPage() {
           {allBusinesses.map((biz) => {
             const meta = BUSINESS_TYPE_META[biz.businessType as BusinessType];
             const enabledCount = Object.values(biz.features ?? {}).filter(
-              Boolean
+              Boolean,
             ).length;
 
             return (
@@ -85,7 +108,9 @@ function SaaSDashboardPage() {
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-slate-600 pt-2 border-t border-slate-100">
-                  <span>{biz.taxMode} &bull; FY {biz.currentFiscalYear}</span>
+                  <span>
+                    {biz.taxMode} &bull; FY {biz.currentFiscalYear}
+                  </span>
                   <span className="font-bold text-emerald-700">
                     {enabledCount} features on
                   </span>
