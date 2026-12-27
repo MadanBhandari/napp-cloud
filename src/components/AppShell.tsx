@@ -61,6 +61,23 @@ export function AppShell({
               },
             ]
           : []),
+
+        ...(activeBusiness.businessType === "CONTENT"
+          ? [
+              {
+                key: "articles",
+                label: "Articles & Blog",
+                to: "/businesses/$businessId/articles",
+                params: { businessId: activeBusiness.id },
+              },
+              {
+                key: "content",
+                label: "Content & Socials",
+                to: "/businesses/$businessId/content",
+                params: { businessId: activeBusiness.id },
+              },
+            ]
+          : []),
         {
           key: "pos",
           label: "POS Checkout",

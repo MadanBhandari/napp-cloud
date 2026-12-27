@@ -15,6 +15,7 @@ import { Route as BusinessesNewRouteImport } from './routes/businesses/new'
 import { Route as ApiSyncPullRouteImport } from './routes/api/sync/pull'
 import { Route as ApiSyncPushRouteImport } from './routes/api/sync/push'
 import { Route as BusinessesBusinessIdIndexRouteImport } from './routes/businesses/$businessId/index'
+import { Route as BusinessesBusinessIdArticlesRouteImport } from './routes/businesses/$businessId/articles'
 import { Route as BusinessesBusinessIdContentRouteImport } from './routes/businesses/$businessId/content'
 import { Route as BusinessesBusinessIdCustomersRouteImport } from './routes/businesses/$businessId/customers'
 import { Route as BusinessesBusinessIdInvoicesRouteImport } from './routes/businesses/$businessId/invoices'
@@ -56,6 +57,12 @@ const BusinessesBusinessIdIndexRoute =
   BusinessesBusinessIdIndexRouteImport.update({
     id: '/',
     path: '/',
+    getParentRoute: () => BusinessesBusinessIdRouteRoute,
+  } as any)
+const BusinessesBusinessIdArticlesRoute =
+  BusinessesBusinessIdArticlesRouteImport.update({
+    id: '/articles',
+    path: '/articles',
     getParentRoute: () => BusinessesBusinessIdRouteRoute,
   } as any)
 const BusinessesBusinessIdContentRoute =
@@ -124,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/businesses/new': typeof BusinessesNewRoute
   '/api/sync/pull': typeof ApiSyncPullRoute
   '/api/sync/push': typeof ApiSyncPushRoute
+  '/businesses/$businessId/articles': typeof BusinessesBusinessIdArticlesRoute
   '/businesses/$businessId/content': typeof BusinessesBusinessIdContentRoute
   '/businesses/$businessId/customers': typeof BusinessesBusinessIdCustomersRoute
   '/businesses/$businessId/invoices': typeof BusinessesBusinessIdInvoicesRoute
@@ -141,6 +149,7 @@ export interface FileRoutesByTo {
   '/businesses/new': typeof BusinessesNewRoute
   '/api/sync/pull': typeof ApiSyncPullRoute
   '/api/sync/push': typeof ApiSyncPushRoute
+  '/businesses/$businessId/articles': typeof BusinessesBusinessIdArticlesRoute
   '/businesses/$businessId/content': typeof BusinessesBusinessIdContentRoute
   '/businesses/$businessId/customers': typeof BusinessesBusinessIdCustomersRoute
   '/businesses/$businessId/invoices': typeof BusinessesBusinessIdInvoicesRoute
@@ -160,6 +169,7 @@ export interface FileRoutesById {
   '/businesses/new': typeof BusinessesNewRoute
   '/api/sync/pull': typeof ApiSyncPullRoute
   '/api/sync/push': typeof ApiSyncPushRoute
+  '/businesses/$businessId/articles': typeof BusinessesBusinessIdArticlesRoute
   '/businesses/$businessId/content': typeof BusinessesBusinessIdContentRoute
   '/businesses/$businessId/customers': typeof BusinessesBusinessIdCustomersRoute
   '/businesses/$businessId/invoices': typeof BusinessesBusinessIdInvoicesRoute
@@ -180,6 +190,7 @@ export interface FileRouteTypes {
     | '/businesses/new'
     | '/api/sync/pull'
     | '/api/sync/push'
+    | '/businesses/$businessId/articles'
     | '/businesses/$businessId/content'
     | '/businesses/$businessId/customers'
     | '/businesses/$businessId/invoices'
@@ -197,6 +208,7 @@ export interface FileRouteTypes {
     | '/businesses/new'
     | '/api/sync/pull'
     | '/api/sync/push'
+    | '/businesses/$businessId/articles'
     | '/businesses/$businessId/content'
     | '/businesses/$businessId/customers'
     | '/businesses/$businessId/invoices'
@@ -215,6 +227,7 @@ export interface FileRouteTypes {
     | '/businesses/new'
     | '/api/sync/pull'
     | '/api/sync/push'
+    | '/businesses/$businessId/articles'
     | '/businesses/$businessId/content'
     | '/businesses/$businessId/customers'
     | '/businesses/$businessId/invoices'
@@ -278,6 +291,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/businesses/$businessId/'
       preLoaderRoute: typeof BusinessesBusinessIdIndexRouteImport
+      parentRoute: typeof BusinessesBusinessIdRouteRoute
+    }
+    '/businesses/$businessId/articles': {
+      id: '/businesses/$businessId/articles'
+      path: '/articles'
+      fullPath: '/businesses/$businessId/articles'
+      preLoaderRoute: typeof BusinessesBusinessIdArticlesRouteImport
       parentRoute: typeof BusinessesBusinessIdRouteRoute
     }
     '/businesses/$businessId/content': {
@@ -354,6 +374,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface BusinessesBusinessIdRouteRouteChildren {
+  BusinessesBusinessIdArticlesRoute: typeof BusinessesBusinessIdArticlesRoute
   BusinessesBusinessIdContentRoute: typeof BusinessesBusinessIdContentRoute
   BusinessesBusinessIdCustomersRoute: typeof BusinessesBusinessIdCustomersRoute
   BusinessesBusinessIdInvoicesRoute: typeof BusinessesBusinessIdInvoicesRoute
@@ -369,6 +390,7 @@ interface BusinessesBusinessIdRouteRouteChildren {
 
 const BusinessesBusinessIdRouteRouteChildren: BusinessesBusinessIdRouteRouteChildren =
   {
+    BusinessesBusinessIdArticlesRoute: BusinessesBusinessIdArticlesRoute,
     BusinessesBusinessIdContentRoute: BusinessesBusinessIdContentRoute,
     BusinessesBusinessIdCustomersRoute: BusinessesBusinessIdCustomersRoute,
     BusinessesBusinessIdInvoicesRoute: BusinessesBusinessIdInvoicesRoute,

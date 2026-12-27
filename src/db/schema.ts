@@ -456,3 +456,66 @@ export const contentPosts = pgTable(
     index("idx_content_posts_status").on(t.businessId, t.status),
   ]
 );
+
+// ---------------------------------------------------------------------------
+// *** Blogs & Articles Items
+// ---------------------------------------------------------------------------
+
+export const articleTypeEnum = pgEnum("article_type", [
+  "NEWS",
+  "BLOG",
+  "OPINION",
+  "PRESS_RELEASE",
+  "FEATURE",
+]);
+
+export const articleStatusEnum = pgEnum("article_status", [
+  "DRAFT",
+  "REVIEW",
+  "SCHEDULED",
+  "PUBLISHED",
+  "ARCHIVED",
+]);
+
+export interface ArticleMediaItem {
+  type: "IMAGE" | "VIDEO";
+  url: string;
+  caption?: string;
+}
+
+export const articles = pgTable(
+  "articles",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    authorUserId: uuid("author_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    articleType: articleTypeEnum("article_type").notNull().default("NEWS"),
+    title: text("title").notNull(),
+    slug: text("slug").notNull(),
+    excerpt: text("excerpt"),
+    body: text("body").notNull(), // Markdown or plain/HTML article content
+    category: text("category").notNull().default("GENERAL"),
+    tags: text("tags"), // Comma-separated tags
+    coverImageUrl: text("cover_image_url"),
+    videoUrl: text("video_url"), // YouTube / MP4 embed URL
+    mediaGallery: jsonb("media_gallery")
+      .$type<ArticleMediaItem[]>()
+      .notNull()
+      .default([]),
+    isFeatured: boolean("is_featured").notNull().default(false),
+    status: articleStatusEnum("status").notNull().default("DRAFT"),
+    scheduledFor: timestamp("scheduled_for"),
+    publishedAt: timestamp("published_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("idx_articles_business_slug").on(t.businessId, t.slug),
+    index("idx_articles_business").on(t.businessId),
+    index("idx_articles_status").on(t.businessId, t.status),
+  ]
+);
