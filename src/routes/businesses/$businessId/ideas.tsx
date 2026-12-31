@@ -20,20 +20,10 @@ export const Route = createFileRoute("/businesses/$businessId/ideas")({
 });
 
 type Platform =
-  | "YOUTUBE"
-  | "FACEBOOK"
-  | "INSTAGRAM"
-  | "TIKTOK"
-  | "LINKEDIN"
-  | "X";
+  "YOUTUBE" | "FACEBOOK" | "INSTAGRAM" | "TIKTOK" | "LINKEDIN" | "X";
 type Format = "VIDEO" | "SHORT" | "REEL" | "POST" | "CAROUSEL";
 type IdeaStatus =
-  | "NEW"
-  | "RESEARCHING"
-  | "SCRIPTING"
-  | "READY"
-  | "USED"
-  | "ARCHIVED";
+  "NEW" | "RESEARCHING" | "SCRIPTING" | "READY" | "USED" | "ARCHIVED";
 
 const STATUS_BADGE: Record<IdeaStatus, string> = {
   NEW: "bg-slate-100 text-slate-700",
@@ -63,6 +53,65 @@ function ContentIdeasPage() {
   const [scriptNotes, setScriptNotes] = useState("");
   const [referenceUrls, setReferenceUrls] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // View / Edit Research Drawer state
+  const [editingIdea, setEditingIdea] = useState<(typeof ideas)[number] | null>(
+    null,
+  );
+  const [editTopic, setEditTopic] = useState("");
+  const [editAngle, setEditAngle] = useState("");
+  const [editPlatform, setEditPlatform] = useState<Platform>("YOUTUBE");
+  const [editFormat, setEditFormat] = useState<Format>("VIDEO");
+  const [editPriority, setEditPriority] = useState<"LOW" | "MEDIUM" | "HIGH">(
+    "MEDIUM",
+  );
+  const [editStatus, setEditStatus] = useState<IdeaStatus>("NEW");
+  const [editScriptNotes, setEditScriptNotes] = useState("");
+  const [editReferenceUrls, setEditReferenceUrls] = useState("");
+  const [updatingIdea, setUpdatingIdea] = useState(false);
+
+  const openIdeaEditor = (idea: (typeof ideas)[number]) => {
+    setEditingIdea(idea);
+    setEditTopic(idea.topic);
+    setEditAngle(idea.angleOrHook ?? "");
+    setEditPlatform(idea.targetPlatform as Platform);
+    setEditFormat(idea.format as Format);
+    setEditPriority((idea.priority as "LOW" | "MEDIUM" | "HIGH") ?? "MEDIUM");
+    setEditStatus(idea.status as IdeaStatus);
+    setEditScriptNotes(idea.scriptNotes ?? "");
+    setEditReferenceUrls(idea.referenceUrls ?? "");
+  };
+
+  const handleUpdateIdea = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingIdea) return;
+    setUpdatingIdea(true);
+    setErrorMsg(null);
+    try {
+      await updateContentIdea({
+        data: {
+          id: editingIdea.id,
+          businessId,
+          topic: editTopic,
+          angleOrHook: editAngle || undefined,
+          targetPlatform: editPlatform,
+          format: editFormat,
+          priority: editPriority,
+          status: editStatus,
+          scriptNotes: editScriptNotes || undefined,
+          referenceUrls: editReferenceUrls || undefined,
+        },
+      });
+      await reloadIdeas();
+      setEditingIdea(null);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to save idea updates.",
+      );
+    } finally {
+      setUpdatingIdea(false);
+    }
+  };
 
   // Promote-to-Post modal
   const [promoteTarget, setPromoteTarget] = useState<
@@ -107,7 +156,7 @@ function ContentIdeasPage() {
       await reloadIdeas();
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "Failed to save content idea."
+        err instanceof Error ? err.message : "Failed to save content idea.",
       );
     } finally {
       setSaving(false);
@@ -120,7 +169,7 @@ function ContentIdeasPage() {
       await reloadIdeas();
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "Failed to update status."
+        err instanceof Error ? err.message : "Failed to update status.",
       );
     }
   };
@@ -129,7 +178,7 @@ function ContentIdeasPage() {
     setPromoteTarget(idea);
     setPostTitle(idea.topic);
     setPostCaption(
-      [idea.angleOrHook, idea.scriptNotes].filter(Boolean).join("\n\n")
+      [idea.angleOrHook, idea.scriptNotes].filter(Boolean).join("\n\n"),
     );
     const matchingPage = pages.find((p) => p.platform === idea.targetPlatform);
     setPostPageId(matchingPage?.id ?? "");
@@ -162,7 +211,7 @@ function ContentIdeasPage() {
       await reloadIdeas();
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "Failed to promote idea to post."
+        err instanceof Error ? err.message : "Failed to promote idea to post.",
       );
     } finally {
       setPromoting(false);
@@ -367,7 +416,13 @@ function ContentIdeasPage() {
                 <option value="USED">Used</option>
                 <option value="ARCHIVED">Archived</option>
               </select>
-
+              <button
+                type="button"
+                onClick={() => openIdeaEditor(idea)}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-[11px] font-bold"
+              >
+                Open / Notes
+              </button>
               {idea.status !== "USED" && (
                 <button
                   type="button"
@@ -489,6 +544,210 @@ function ContentIdeasPage() {
                     ? "Schedule Post"
                     : "Save as Draft"}
               </button>
+            </div>
+          </form>
+        </div>
+      )}
+      {/* editing idea */}
+      {editingIdea && (
+        <div className="fixed inset-0 z-50 flex items-center justify-end bg-slate-950/50">
+          <form
+            onSubmit={handleUpdateIdea}
+            className="h-full w-full max-w-2xl bg-white shadow-2xl flex flex-col overflow-hidden"
+          >
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">
+                  Idea Workspace &amp; Research Notes
+                </p>
+                <h3 className="text-base font-extrabold text-slate-900">
+                  {editingIdea.topic}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingIdea(null)}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Close
+              </button>
+            </div>
+
+            {/* Scrollable Editor Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Topic / Working Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editTopic}
+                  onChange={(e) => setEditTopic(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Platform
+                  </label>
+                  <select
+                    value={editPlatform}
+                    onChange={(e) =>
+                      setEditPlatform(e.target.value as Platform)
+                    }
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold"
+                  >
+                    <option value="YOUTUBE">YouTube</option>
+                    <option value="FACEBOOK">Facebook</option>
+                    <option value="INSTAGRAM">Instagram</option>
+                    <option value="TIKTOK">TikTok</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Format
+                  </label>
+                  <select
+                    value={editFormat}
+                    onChange={(e) => setEditFormat(e.target.value as Format)}
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs"
+                  >
+                    <option value="VIDEO">Long Video</option>
+                    <option value="SHORT">YouTube Short</option>
+                    <option value="REEL">Reel</option>
+                    <option value="POST">Post</option>
+                    <option value="CAROUSEL">Carousel</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Priority
+                  </label>
+                  <select
+                    value={editPriority}
+                    onChange={(e) =>
+                      setEditPriority(
+                        e.target.value as "LOW" | "MEDIUM" | "HIGH",
+                      )
+                    }
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold"
+                  >
+                    <option value="HIGH">High</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="LOW">Low</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Status
+                  </label>
+                  <select
+                    value={editStatus}
+                    onChange={(e) =>
+                      setEditStatus(e.target.value as IdeaStatus)
+                    }
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold"
+                  >
+                    <option value="NEW">New</option>
+                    <option value="RESEARCHING">Researching</option>
+                    <option value="SCRIPTING">Scripting</option>
+                    <option value="READY">Ready</option>
+                    <option value="USED">Used</option>
+                    <option value="ARCHIVED">Archived</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Hook / Thumbnail Angle
+                </label>
+                <input
+                  type="text"
+                  value={editAngle}
+                  onChange={(e) => setEditAngle(e.target.value)}
+                  placeholder="Opening 3-second hook or thumbnail idea..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Research, Notes &amp; Full Script
+                </label>
+                <textarea
+                  rows={12}
+                  value={editScriptNotes}
+                  onChange={(e) => setEditScriptNotes(e.target.value)}
+                  placeholder="Keep appending research facts, timestamps, talking points, Nepali/English dialogue, shot lists..."
+                  className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm leading-relaxed font-sans"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Reference Links
+                </label>
+                <textarea
+                  rows={3}
+                  value={editReferenceUrls}
+                  onChange={(e) => setEditReferenceUrls(e.target.value)}
+                  placeholder="Paste URLs (one per line or comma separated)"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"
+                />
+              </div>
+            </div>
+
+            {/* Footer Actions */}
+            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+              {editingIdea.status !== "USED" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = {
+                      ...editingIdea,
+                      topic: editTopic,
+                      angleOrHook: editAngle || null,
+                      scriptNotes: editScriptNotes || null,
+                      targetPlatform: editPlatform,
+                      format: editFormat,
+                    };
+                    setEditingIdea(null);
+                    openPromoteModal(target);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold"
+                >
+                  Save &amp; Create Post &rarr;
+                </button>
+              ) : (
+                <span className="text-xs font-bold text-sky-700">
+                  Already promoted to a post
+                </span>
+              )}
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingIdea(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={updatingIdea}
+                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white text-xs font-extrabold"
+                >
+                  {updatingIdea ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
             </div>
           </form>
         </div>

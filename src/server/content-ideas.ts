@@ -97,7 +97,7 @@ export const updateContentIdea = createServerFn({ method: "POST" })
         updatedAt: new Date(),
       })
       .where(
-        and(eq(contentIdeas.id, id), eq(contentIdeas.businessId, businessId))
+        and(eq(contentIdeas.id, id), eq(contentIdeas.businessId, businessId)),
       )
       .returning();
 
@@ -140,10 +140,32 @@ export const promoteIdeaToPost = createServerFn({ method: "POST" })
         .where(
           and(
             eq(contentIdeas.id, data.ideaId),
-            eq(contentIdeas.businessId, data.businessId)
-          )
+            eq(contentIdeas.businessId, data.businessId),
+          ),
         );
 
       return post;
     });
+  });
+
+export const getContentIdeaById = createServerFn({ method: "GET" })
+  .validator(
+    z.object({
+      businessId: z.uuid(),
+      ideaId: z.uuid(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const [idea] = await db
+      .select()
+      .from(contentIdeas)
+      .where(
+        and(
+          eq(contentIdeas.id, data.ideaId),
+          eq(contentIdeas.businessId, data.businessId),
+        ),
+      )
+      .limit(1);
+
+    return idea ?? null;
   });
