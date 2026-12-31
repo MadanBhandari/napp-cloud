@@ -28,14 +28,13 @@ interface NavItem {
 export function AppShell({
   children,
   activeBusiness,
-  userRole = "SUPER_ADMIN",
   user,
 }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  console.log("AppShell userRole:", user);
+  // console.log("AppShell userRole:", user);
   const globalNav: NavItem[] = [
-    ...(userRole === "SUPER_ADMIN"
+    ...(user?.role === "SUPER_ADMIN"
       ? [
           // { key: "home", label: "Back to Home", to: "/" },
           { key: "businesses", label: "All Businesses", to: "/businesses" },
@@ -200,7 +199,7 @@ export function AppShell({
 
         <div className="flex items-center gap-2 shrink-0">
           <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">
-            {userRole}
+            {user?.role}
           </span>
           <span
             className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold"
