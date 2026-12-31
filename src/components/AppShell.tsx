@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { logoutUser } from "#/server/auth";
+import { logoutUser, getCurrentUser } from "#/server/auth";
 
 export interface NavBusinessContext {
   id: string;
@@ -13,6 +13,7 @@ interface AppShellProps {
   children: ReactNode;
   activeBusiness?: NavBusinessContext | null;
   userRole?: "SUPER_ADMIN" | "OWNER" | "STAFF" | "CASHIER";
+  user?: Awaited<ReturnType<typeof getCurrentUser>>;
 }
 
 interface NavItem {
@@ -28,18 +29,19 @@ export function AppShell({
   children,
   activeBusiness,
   userRole = "SUPER_ADMIN",
+  user,
 }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-
+  console.log("AppShell userRole:", user);
   const globalNav: NavItem[] = [
     ...(userRole === "SUPER_ADMIN"
       ? [
-          { key: "overview", label: "Dashboard", to: "/" },
-          { key: "businesses", label: "Businesses", to: "/businesses" },
+          // { key: "home", label: "Back to Home", to: "/" },
+          { key: "businesses", label: "All Businesses", to: "/businesses" },
           { key: "new-biz", label: "Onboard Business", to: "/businesses/new" },
         ]
-      : [{ key: "overview", label: "My Business", to: "/" }]),
+      : [{ key: "home", label: "Back to Home", to: "/" }]),
   ];
 
   const businessNav: NavItem[] = activeBusiness
@@ -107,15 +109,14 @@ export function AppShell({
                 to: "/businesses/$businessId/suppliers",
                 params: { businessId: activeBusiness.id },
               },
+              {
+                key: "customers",
+                label: "Customers / Khata",
+                to: "/businesses/$businessId/customers",
+                params: { businessId: activeBusiness.id },
+              },
             ]
           : []),
-
-        {
-          key: "customers",
-          label: "Customers / Khata",
-          to: "/businesses/$businessId/customers",
-          params: { businessId: activeBusiness.id },
-        },
         {
           key: "users",
           label: "Users & Staff",
@@ -130,7 +131,7 @@ export function AppShell({
         },
         {
           key: "settings",
-          label: "Shop Settings",
+          label: "Business Settings",
           to: "/businesses/$businessId/settings",
           params: { businessId: activeBusiness.id },
         },
@@ -198,14 +199,6 @@ export function AppShell({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {userRole === "SUPER_ADMIN" && (
-            <Link
-              to="/businesses/new"
-              className="hidden sm:inline-flex px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
-            >
-              + Add Business
-            </Link>
-          )}
           <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">
             {userRole}
           </span>
