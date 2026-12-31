@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   createContentIdea,
   listContentIdeas,
@@ -8,7 +8,7 @@ import {
 } from "#/server/content-ideas";
 import { listSocialPages } from "#/server/content";
 
-export const Route = createFileRoute("/businesses/$businessId/ideas")({
+export const Route = createFileRoute("/businesses/$businessId/ideas/")({
   loader: async ({ params }) => {
     const [ideas, pages] = await Promise.all([
       listContentIdeas({ data: { businessId: params.businessId } }),
@@ -384,7 +384,13 @@ function ContentIdeasPage() {
               </div>
 
               <h2 className="font-extrabold text-sm text-slate-900 leading-snug">
-                {idea.topic}
+                <Link
+                  to={`/businesses/${businessId}/ideas/${idea.id}`}
+                  params={{ businessId, ideaId: idea.id }}
+                  className="hover:underline"
+                >
+                  {idea.topic}
+                </Link>
               </h2>
 
               {idea.angleOrHook && (
