@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as BusinessesIndexRouteImport } from './routes/businesses/index'
 import { Route as BusinessesBusinessIdRouteRouteImport } from './routes/businesses/$businessId/route'
+import { Route as BusinessesCategoriesRouteImport } from './routes/businesses/categories'
 import { Route as BusinessesFeaturesRouteImport } from './routes/businesses/features'
 import { Route as BusinessesNewRouteImport } from './routes/businesses/new'
 import { Route as BusinessesUsersRouteImport } from './routes/businesses/users'
@@ -55,6 +56,11 @@ const BusinessesBusinessIdRouteRoute =
     path: '/businesses/$businessId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const BusinessesCategoriesRoute = BusinessesCategoriesRouteImport.update({
+  id: '/businesses/categories',
+  path: '/businesses/categories',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BusinessesFeaturesRoute = BusinessesFeaturesRouteImport.update({
   id: '/businesses/features',
   path: '/businesses/features',
@@ -174,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRouteRouteWithChildren
+  '/businesses/categories': typeof BusinessesCategoriesRoute
   '/businesses/features': typeof BusinessesFeaturesRoute
   '/businesses/new': typeof BusinessesNewRoute
   '/businesses/users': typeof BusinessesUsersRoute
@@ -199,6 +206,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/businesses/categories': typeof BusinessesCategoriesRoute
   '/businesses/features': typeof BusinessesFeaturesRoute
   '/businesses/new': typeof BusinessesNewRoute
   '/businesses/users': typeof BusinessesUsersRoute
@@ -226,6 +234,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRouteRouteWithChildren
+  '/businesses/categories': typeof BusinessesCategoriesRoute
   '/businesses/features': typeof BusinessesFeaturesRoute
   '/businesses/new': typeof BusinessesNewRoute
   '/businesses/users': typeof BusinessesUsersRoute
@@ -254,6 +263,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/businesses/$businessId'
+    | '/businesses/categories'
     | '/businesses/features'
     | '/businesses/new'
     | '/businesses/users'
@@ -279,6 +289,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/businesses/categories'
     | '/businesses/features'
     | '/businesses/new'
     | '/businesses/users'
@@ -305,6 +316,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/businesses/$businessId'
+    | '/businesses/categories'
     | '/businesses/features'
     | '/businesses/new'
     | '/businesses/users'
@@ -332,6 +344,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
   BusinessesBusinessIdRouteRoute: typeof BusinessesBusinessIdRouteRouteWithChildren
+  BusinessesCategoriesRoute: typeof BusinessesCategoriesRoute
   BusinessesFeaturesRoute: typeof BusinessesFeaturesRoute
   BusinessesNewRoute: typeof BusinessesNewRoute
   BusinessesUsersRoute: typeof BusinessesUsersRoute
@@ -368,6 +381,13 @@ declare module '@tanstack/react-router' {
       path: '/businesses/$businessId'
       fullPath: '/businesses/$businessId'
       preLoaderRoute: typeof BusinessesBusinessIdRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/businesses/categories': {
+      id: '/businesses/categories'
+      path: '/businesses/categories'
+      fullPath: '/businesses/categories'
+      preLoaderRoute: typeof BusinessesCategoriesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/businesses/features': {
@@ -559,6 +579,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   BusinessesBusinessIdRouteRoute: BusinessesBusinessIdRouteRouteWithChildren,
+  BusinessesCategoriesRoute: BusinessesCategoriesRoute,
   BusinessesFeaturesRoute: BusinessesFeaturesRoute,
   BusinessesNewRoute: BusinessesNewRoute,
   BusinessesUsersRoute: BusinessesUsersRoute,

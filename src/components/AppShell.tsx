@@ -32,9 +32,19 @@ export function AppShell({ children, activeBusiness, user }: AppShellProps) {
   const globalNav: NavItem[] = [
     ...(user?.role === "SUPER_ADMIN"
       ? [
-          { key: "businesses", label: "Businesses", to: "/businesses", exact: true },
+          {
+            key: "businesses",
+            label: "Businesses",
+            to: "/businesses",
+            exact: true,
+          },
           { key: "features", label: "Features", to: "/businesses/features" },
           { key: "users", label: "All Users", to: "/businesses/users" },
+          {
+            key: "categories",
+            label: "Categories",
+            to: "/businesses/categories",
+          },
           { key: "new-biz", label: "Onboard Business", to: "/businesses/new" },
         ]
       : [{ key: "home", label: "Back to Home", to: "/" }]),
