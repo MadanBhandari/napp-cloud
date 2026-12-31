@@ -134,8 +134,7 @@ export const categories = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     businessId: uuid("business_id")
-      .notNull()
-      .references(() => businesses.id, { onDelete: "cascade" }),
+      .references(() => businesses.id, { onDelete: "cascade" }), // null = Global Category (visible to all businesses)
     name: text("name").notNull(),
     nameNp: text("name_np"),
     isActive: boolean("is_active").notNull().default(true),
