@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as BusinessesIndexRouteImport } from './routes/businesses/index'
 import { Route as BusinessesBusinessIdRouteRouteImport } from './routes/businesses/$businessId/route'
+import { Route as BusinessesFeaturesRouteImport } from './routes/businesses/features'
 import { Route as BusinessesNewRouteImport } from './routes/businesses/new'
+import { Route as BusinessesUsersRouteImport } from './routes/businesses/users'
 import { Route as ApiSyncPullRouteImport } from './routes/api/sync/pull'
 import { Route as ApiSyncPushRouteImport } from './routes/api/sync/push'
 import { Route as BusinessesBusinessIdIndexRouteImport } from './routes/businesses/$businessId/index'
@@ -53,9 +55,19 @@ const BusinessesBusinessIdRouteRoute =
     path: '/businesses/$businessId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const BusinessesFeaturesRoute = BusinessesFeaturesRouteImport.update({
+  id: '/businesses/features',
+  path: '/businesses/features',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BusinessesNewRoute = BusinessesNewRouteImport.update({
   id: '/businesses/new',
   path: '/businesses/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BusinessesUsersRoute = BusinessesUsersRouteImport.update({
+  id: '/businesses/users',
+  path: '/businesses/users',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSyncPullRoute = ApiSyncPullRouteImport.update({
@@ -162,7 +174,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRouteRouteWithChildren
+  '/businesses/features': typeof BusinessesFeaturesRoute
   '/businesses/new': typeof BusinessesNewRoute
+  '/businesses/users': typeof BusinessesUsersRoute
   '/businesses/': typeof BusinessesIndexRoute
   '/api/sync/pull': typeof ApiSyncPullRoute
   '/api/sync/push': typeof ApiSyncPushRoute
@@ -185,7 +199,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/businesses/features': typeof BusinessesFeaturesRoute
   '/businesses/new': typeof BusinessesNewRoute
+  '/businesses/users': typeof BusinessesUsersRoute
   '/businesses': typeof BusinessesIndexRoute
   '/api/sync/pull': typeof ApiSyncPullRoute
   '/api/sync/push': typeof ApiSyncPushRoute
@@ -210,7 +226,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRouteRouteWithChildren
+  '/businesses/features': typeof BusinessesFeaturesRoute
   '/businesses/new': typeof BusinessesNewRoute
+  '/businesses/users': typeof BusinessesUsersRoute
   '/businesses/': typeof BusinessesIndexRoute
   '/api/sync/pull': typeof ApiSyncPullRoute
   '/api/sync/push': typeof ApiSyncPushRoute
@@ -236,7 +254,9 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/businesses/$businessId'
+    | '/businesses/features'
     | '/businesses/new'
+    | '/businesses/users'
     | '/businesses/'
     | '/api/sync/pull'
     | '/api/sync/push'
@@ -259,7 +279,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/businesses/features'
     | '/businesses/new'
+    | '/businesses/users'
     | '/businesses'
     | '/api/sync/pull'
     | '/api/sync/push'
@@ -283,7 +305,9 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/businesses/$businessId'
+    | '/businesses/features'
     | '/businesses/new'
+    | '/businesses/users'
     | '/businesses/'
     | '/api/sync/pull'
     | '/api/sync/push'
@@ -308,7 +332,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
   BusinessesBusinessIdRouteRoute: typeof BusinessesBusinessIdRouteRouteWithChildren
+  BusinessesFeaturesRoute: typeof BusinessesFeaturesRoute
   BusinessesNewRoute: typeof BusinessesNewRoute
+  BusinessesUsersRoute: typeof BusinessesUsersRoute
   BusinessesIndexRoute: typeof BusinessesIndexRoute
   ApiSyncPullRoute: typeof ApiSyncPullRoute
   ApiSyncPushRoute: typeof ApiSyncPushRoute
@@ -344,11 +370,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BusinessesBusinessIdRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/businesses/features': {
+      id: '/businesses/features'
+      path: '/businesses/features'
+      fullPath: '/businesses/features'
+      preLoaderRoute: typeof BusinessesFeaturesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/businesses/new': {
       id: '/businesses/new'
       path: '/businesses/new'
       fullPath: '/businesses/new'
       preLoaderRoute: typeof BusinessesNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/businesses/users': {
+      id: '/businesses/users'
+      path: '/businesses/users'
+      fullPath: '/businesses/users'
+      preLoaderRoute: typeof BusinessesUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/sync/pull': {
@@ -519,7 +559,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   BusinessesBusinessIdRouteRoute: BusinessesBusinessIdRouteRouteWithChildren,
+  BusinessesFeaturesRoute: BusinessesFeaturesRoute,
   BusinessesNewRoute: BusinessesNewRoute,
+  BusinessesUsersRoute: BusinessesUsersRoute,
   BusinessesIndexRoute: BusinessesIndexRoute,
   ApiSyncPullRoute: ApiSyncPullRoute,
   ApiSyncPushRoute: ApiSyncPushRoute,

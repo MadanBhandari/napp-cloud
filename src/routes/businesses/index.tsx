@@ -36,7 +36,7 @@ function SaaSDashboardPage() {
   const user = Route.useRouteContext().currentUser;
   console.log("SaaSDashboardPage user:", user);
   return (
-    // <AppShell user={user}>
+    <AppShell user={user}>
       <div className="min-h-screen bg-slate-100 p-6">
         <div className="max-w-6xl mx-auto space-y-6">
           <header className="flex flex-wrap items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
@@ -126,6 +126,6 @@ function SaaSDashboardPage() {
           </div>
         </div>
       </div>
-    // {/* </AppShell> */}
+    </AppShell>
   );
 }

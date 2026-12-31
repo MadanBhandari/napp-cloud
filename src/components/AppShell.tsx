@@ -25,19 +25,16 @@ interface NavItem {
   exact?: boolean;
 }
 
-export function AppShell({
-  children,
-  activeBusiness,
-  user,
-}: AppShellProps) {
+export function AppShell({ children, activeBusiness, user }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   // console.log("AppShell userRole:", user);
   const globalNav: NavItem[] = [
     ...(user?.role === "SUPER_ADMIN"
       ? [
-          // { key: "home", label: "Back to Home", to: "/" },
-          { key: "businesses", label: "All Businesses", to: "/businesses" },
+          { key: "businesses", label: "Businesses", to: "/businesses", exact: true },
+          { key: "features", label: "Features", to: "/businesses/features" },
+          { key: "users", label: "All Users", to: "/businesses/users" },
           { key: "new-biz", label: "Onboard Business", to: "/businesses/new" },
         ]
       : [{ key: "home", label: "Back to Home", to: "/" }]),
@@ -238,7 +235,7 @@ export function AppShell({
               Workspace
             </p>
             {globalNav.map((item) => {
-              const active = isPathActive(item.to, item.params);
+              const active = isPathActive(item.to, item.params, item.exact);
               return (
                 <Link
                   key={item.key}
