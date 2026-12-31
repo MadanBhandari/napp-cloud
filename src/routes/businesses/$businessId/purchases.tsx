@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { listBusinessProducts } from "#/server/products";
 import {
   listBusinessStockBatches,
   receiveStockBatch,
 } from "#/server/purchases";
-import { QuickSupplierModal } from "#/components/QuickCreateModals";
 import { listBusinessSuppliers } from "#/server/suppliers";
 
 export const Route = createFileRoute("/businesses/$businessId/purchases")({
@@ -33,25 +32,55 @@ function BusinessPurchasesPage() {
 
   const [batches, setBatches] = useState(initialData.batches);
   const products = initialData.products;
+  const suppliers = initialData.suppliers;
 
-  const [suppliers, setSuppliers] = useState(initialData.suppliers);
-  
   const [showForm, setShowForm] = useState(false);
   const [productId, setProductId] = useState(products[0]?.id ?? "");
   const [batchNumber, setBatchNumber] = useState("");
-  const [supplierName, setSupplierName] = useState("");
   const [supplierId, setSupplierId] = useState("");
   const [qtyBase, setQtyBase] = useState("");
   const [costNpr, setCostNpr] = useState("");
   const [expiryDateAd, setExpiryDateAd] = useState("");
   const [receivedDateBs, setReceivedDateBs] = useState("2083-09-07");
 
-  const [supplierModalOpen, setSupplierModalOpen] = useState(false);
+  // Table search & filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [stockFilter, setStockFilter] = useState<"ALL" | "IN_STOCK" | "DEPLETED">("ALL");
 
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const selectedProduct = products.find((p) => p.id === productId);
+  const selectedSupplier = suppliers.find((s) => s.id === supplierId);
+
+  const estimatedTotalPaisa = useMemo(() => {
+    const qty = Number(qtyBase);
+    const cost = Number(costNpr);
+    if (!Number.isFinite(qty) || !Number.isFinite(cost) || qty <= 0 || cost < 0) {
+      return 0;
+    }
+    return Math.round(qty * cost * 100);
+  }, [qtyBase, costNpr]);
+
+  const filteredBatches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return batches.filter((b) => {
+      if (stockFilter === "IN_STOCK" && b.remainingQtyBase <= 0) return false;
+      if (stockFilter === "DEPLETED" && b.remainingQtyBase > 0) return false;
+      if (!q) return true;
+      const hay = [
+        b.productName,
+        b.skuCode,
+        b.batchNumber ?? "",
+        b.supplierName ?? "",
+        b.receivedDateBs,
+        b.expiryDateAd ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [batches, searchQuery, stockFilter]);
 
   const reloadBatches = async () => {
     const fresh = await listBusinessStockBatches({ data: { businessId } });
@@ -84,18 +113,17 @@ function BusinessPurchasesPage() {
         data: {
           businessId,
           productId,
-          batchNumber: batchNumber || undefined,
-          supplierName: supplierName || undefined,
-          supplierId: supplierId || undefined, // TODO: support selecting supplier from existing list
+          batchNumber: batchNumber.trim() || undefined,
+          supplierId: supplierId || undefined,
+          supplierName: selectedSupplier?.name || undefined,
           qtyBase: parsedQty,
           costPricePerBasePaisa: costPaisa,
           expiryDateAd: expiryDateAd || undefined,
-          receivedDateBs,
+          receivedDateBs: receivedDateBs.trim(),
         },
       });
 
       setBatchNumber("");
-      setSupplierName("");
       setSupplierId("");
       setQtyBase("");
       setCostNpr("");
@@ -104,7 +132,7 @@ function BusinessPurchasesPage() {
       await reloadBatches();
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "Failed to receive stock batch.",
+        err instanceof Error ? err.message : "Failed to receive stock batch."
       );
     } finally {
       setSaving(false);
@@ -144,127 +172,237 @@ function BusinessPurchasesPage() {
           className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-4"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <select
-              required
-              value={productId}
-              onChange={(e) => setProductId(e.target.value)}
-              className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold"
-            >
-              {products.length === 0 && (
-                <option value="">No products available — add one first</option>
-              )}
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.skuCode} — {p.nameEn} ({p.baseUnitName})
-                </option>
-              ))}
-            </select>
-
-            <input
-              type="text"
-              value={batchNumber}
-              onChange={(e) => setBatchNumber(e.target.value)}
-              placeholder="Batch # (optional)"
-              className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-mono"
-            />
-
-            {/* <input
-              type="text"
-              value={supplierName}
-              onChange={(e) => setSupplierName(e.target.value)}
-              placeholder="Supplier / Distributor"
-              className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
-            /> */}
-            <div className="flex gap-1.5">
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="purchase-product"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Product *
+              </label>
               <select
+                id="purchase-product"
+                required
+                value={productId}
+                onChange={(e) => setProductId(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold"
+              >
+                {products.length === 0 && (
+                  <option value="">
+                    No products available — add one first
+                  </option>
+                )}
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.skuCode} — {p.nameEn} ({p.baseUnitName})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="purchase-batch"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Batch Number
+              </label>
+              <input
+                id="purchase-batch"
+                type="text"
+                value={batchNumber}
+                onChange={(e) => setBatchNumber(e.target.value)}
+                placeholder="Optional"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-mono"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="purchase-supplier"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Supplier / Distributor
+              </label>
+              <select
+                id="purchase-supplier"
                 value={supplierId}
                 onChange={(e) => setSupplierId(e.target.value)}
-                className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
               >
-                <option value="">Select Supplier (optional)</option>
+                <option value="">Select existing supplier (optional)</option>
                 {suppliers.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
-                onClick={() => setSupplierModalOpen(true)}
-                className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shrink-0"
-              >
-                + New
-              </button>
             </div>
 
-            <QuickSupplierModal
-              businessId={businessId}
-              open={supplierModalOpen}
-              onClose={() => setSupplierModalOpen(false)}
-              onCreated={(sup) => {
-                setSuppliers((prev) =>
-                  [...prev, sup].sort((a, b) => a.name.localeCompare(b.name)),
-                );
-                setSupplierId(sup.id);
-              }}
-            />
+            <div>
+              <label
+                htmlFor="purchase-qty"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Quantity ({selectedProduct?.baseUnitName ?? "base units"}) *
+              </label>
+              <input
+                id="purchase-qty"
+                type="number"
+                min="1"
+                required
+                value={qtyBase}
+                onChange={(e) => setQtyBase(e.target.value)}
+                placeholder="0"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-mono"
+              />
+            </div>
 
-            <input
-              type="number"
-              min="1"
-              required
-              value={qtyBase}
-              onChange={(e) => setQtyBase(e.target.value)}
-              placeholder={`Qty (${selectedProduct?.baseUnitName ?? "base units"}) *`}
-              className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
-            />
+            <div>
+              <label
+                htmlFor="purchase-cost"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Cost / {selectedProduct?.baseUnitName ?? "unit"} (NPR) *
+              </label>
+              <input
+                id="purchase-cost"
+                type="number"
+                step="0.01"
+                min="0"
+                required
+                value={costNpr}
+                onChange={(e) => setCostNpr(e.target.value)}
+                placeholder="0.00"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+              />
+            </div>
 
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              required
-              value={costNpr}
-              onChange={(e) => setCostNpr(e.target.value)}
-              placeholder={`Cost / ${selectedProduct?.baseUnitName ?? "unit"} (NPR) *`}
-              className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
-            />
+            <div>
+              <label
+                htmlFor="purchase-expiry"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Expiry Date (AD)
+              </label>
+              <input
+                id="purchase-expiry"
+                type="date"
+                value={expiryDateAd}
+                onChange={(e) => setExpiryDateAd(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+              />
+            </div>
 
-            <input
-              type="date"
-              value={expiryDateAd}
-              onChange={(e) => setExpiryDateAd(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
-            />
-
-            <input
-              type="text"
-              required
-              value={receivedDateBs}
-              onChange={(e) => setReceivedDateBs(e.target.value)}
-              placeholder="Received BS (YYYY-MM-DD)"
-              className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-mono"
-            />
+            <div>
+              <label
+                htmlFor="purchase-received-bs"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Received Date (BS) *
+              </label>
+              <input
+                id="purchase-received-bs"
+                type="text"
+                required
+                value={receivedDateBs}
+                onChange={(e) => setReceivedDateBs(e.target.value)}
+                placeholder="YYYY-MM-DD"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-mono"
+              />
+            </div>
           </div>
 
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowForm(false)}
-              className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving || products.length === 0}
-              className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white text-xs font-extrabold"
-            >
-              {saving ? "Saving..." : "Receive Batch"}
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
+            <p className="text-xs font-bold text-slate-600">
+              Estimated Batch Total:{" "}
+              <span className="text-slate-900 font-extrabold">
+                {formatNPR(estimatedTotalPaisa)}
+              </span>
+            </p>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving || products.length === 0}
+                className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white text-xs font-extrabold"
+              >
+                {saving ? "Saving..." : "Receive Batch"}
+              </button>
+            </div>
           </div>
         </form>
       )}
+
+      {/* Search & Filter */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="sm:col-span-2">
+            <label
+              htmlFor="batch-search"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
+              Search Batches
+            </label>
+            <input
+              id="batch-search"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search SKU, product, batch #, or supplier..."
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="batch-stock-filter"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
+              Stock Status
+            </label>
+            <select
+              id="batch-stock-filter"
+              value={stockFilter}
+              onChange={(e) =>
+                setStockFilter(
+                  e.target.value as "ALL" | "IN_STOCK" | "DEPLETED"
+                )
+              }
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+            >
+              <option value="ALL">All Batches</option>
+              <option value="IN_STOCK">Remaining Stock</option>
+              <option value="DEPLETED">Depleted</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 text-xs text-slate-500">
+          <span>
+            Showing{" "}
+            <strong className="text-slate-900">{filteredBatches.length}</strong>{" "}
+            of <strong className="text-slate-900">{batches.length}</strong>
+          </span>
+          {(searchQuery || stockFilter !== "ALL") && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setStockFilter("ALL");
+              }}
+              className="font-bold text-emerald-700 hover:underline"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+      </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
@@ -279,12 +417,10 @@ function BusinessPurchasesPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {batches.map((b) => (
+            {filteredBatches.map((b) => (
               <tr key={b.id} className="hover:bg-slate-50">
                 <td className="py-2.5 px-3">
-                  <div className="font-bold text-slate-900">
-                    {b.productName}
-                  </div>
+                  <div className="font-bold text-slate-900">{b.productName}</div>
                   <div className="text-xs font-mono text-slate-500">
                     {b.skuCode}
                   </div>
@@ -308,13 +444,15 @@ function BusinessPurchasesPage() {
               </tr>
             ))}
 
-            {batches.length === 0 && (
+            {filteredBatches.length === 0 && (
               <tr>
                 <td
                   colSpan={6}
                   className="py-8 text-center text-xs text-slate-400"
                 >
-                  No stock batches recorded for this business yet.
+                  {batches.length === 0
+                    ? "No stock batches recorded for this business yet."
+                    : "No batches match the current search or filter."}
                 </td>
               </tr>
             )}
