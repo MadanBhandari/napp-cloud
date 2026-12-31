@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BusinessesRouteRouteImport } from './routes/businesses/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as BusinessesIndexRouteImport } from './routes/businesses/index'
 import { Route as BusinessesBusinessIdRouteRouteImport } from './routes/businesses/$businessId/route'
@@ -40,41 +41,46 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BusinessesRouteRoute = BusinessesRouteRouteImport.update({
+  id: '/businesses',
+  path: '/businesses',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BusinessesIndexRoute = BusinessesIndexRouteImport.update({
-  id: '/businesses/',
-  path: '/businesses/',
-  getParentRoute: () => rootRouteImport,
+  id: '/',
+  path: '/',
+  getParentRoute: () => BusinessesRouteRoute,
 } as any)
 const BusinessesBusinessIdRouteRoute =
   BusinessesBusinessIdRouteRouteImport.update({
-    id: '/businesses/$businessId',
-    path: '/businesses/$businessId',
-    getParentRoute: () => rootRouteImport,
+    id: '/$businessId',
+    path: '/$businessId',
+    getParentRoute: () => BusinessesRouteRoute,
   } as any)
 const BusinessesCategoriesRoute = BusinessesCategoriesRouteImport.update({
-  id: '/businesses/categories',
-  path: '/businesses/categories',
-  getParentRoute: () => rootRouteImport,
+  id: '/categories',
+  path: '/categories',
+  getParentRoute: () => BusinessesRouteRoute,
 } as any)
 const BusinessesFeaturesRoute = BusinessesFeaturesRouteImport.update({
-  id: '/businesses/features',
-  path: '/businesses/features',
-  getParentRoute: () => rootRouteImport,
+  id: '/features',
+  path: '/features',
+  getParentRoute: () => BusinessesRouteRoute,
 } as any)
 const BusinessesNewRoute = BusinessesNewRouteImport.update({
-  id: '/businesses/new',
-  path: '/businesses/new',
-  getParentRoute: () => rootRouteImport,
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => BusinessesRouteRoute,
 } as any)
 const BusinessesUsersRoute = BusinessesUsersRouteImport.update({
-  id: '/businesses/users',
-  path: '/businesses/users',
-  getParentRoute: () => rootRouteImport,
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => BusinessesRouteRoute,
 } as any)
 const ApiSyncPullRoute = ApiSyncPullRouteImport.update({
   id: '/api/sync/pull',
@@ -178,6 +184,7 @@ const BusinessesBusinessIdIdeasIdeaIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/businesses': typeof BusinessesRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRouteRouteWithChildren
   '/businesses/categories': typeof BusinessesCategoriesRoute
@@ -232,6 +239,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/businesses': typeof BusinessesRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRouteRouteWithChildren
   '/businesses/categories': typeof BusinessesCategoriesRoute
@@ -261,6 +269,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/businesses'
     | '/login'
     | '/businesses/$businessId'
     | '/businesses/categories'
@@ -314,6 +323,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/businesses'
     | '/login'
     | '/businesses/$businessId'
     | '/businesses/categories'
@@ -342,13 +352,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BusinessesRouteRoute: typeof BusinessesRouteRouteWithChildren
   LoginRoute: typeof LoginRoute
-  BusinessesBusinessIdRouteRoute: typeof BusinessesBusinessIdRouteRouteWithChildren
-  BusinessesCategoriesRoute: typeof BusinessesCategoriesRoute
-  BusinessesFeaturesRoute: typeof BusinessesFeaturesRoute
-  BusinessesNewRoute: typeof BusinessesNewRoute
-  BusinessesUsersRoute: typeof BusinessesUsersRoute
-  BusinessesIndexRoute: typeof BusinessesIndexRoute
   ApiSyncPullRoute: typeof ApiSyncPullRoute
   ApiSyncPushRoute: typeof ApiSyncPushRoute
 }
@@ -362,6 +367,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/businesses': {
+      id: '/businesses'
+      path: '/businesses'
+      fullPath: '/businesses'
+      preLoaderRoute: typeof BusinessesRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -371,45 +383,45 @@ declare module '@tanstack/react-router' {
     }
     '/businesses/': {
       id: '/businesses/'
-      path: '/businesses'
+      path: '/'
       fullPath: '/businesses/'
       preLoaderRoute: typeof BusinessesIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof BusinessesRouteRoute
     }
     '/businesses/$businessId': {
       id: '/businesses/$businessId'
-      path: '/businesses/$businessId'
+      path: '/$businessId'
       fullPath: '/businesses/$businessId'
       preLoaderRoute: typeof BusinessesBusinessIdRouteRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof BusinessesRouteRoute
     }
     '/businesses/categories': {
       id: '/businesses/categories'
-      path: '/businesses/categories'
+      path: '/categories'
       fullPath: '/businesses/categories'
       preLoaderRoute: typeof BusinessesCategoriesRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof BusinessesRouteRoute
     }
     '/businesses/features': {
       id: '/businesses/features'
-      path: '/businesses/features'
+      path: '/features'
       fullPath: '/businesses/features'
       preLoaderRoute: typeof BusinessesFeaturesRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof BusinessesRouteRoute
     }
     '/businesses/new': {
       id: '/businesses/new'
-      path: '/businesses/new'
+      path: '/new'
       fullPath: '/businesses/new'
       preLoaderRoute: typeof BusinessesNewRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof BusinessesRouteRoute
     }
     '/businesses/users': {
       id: '/businesses/users'
-      path: '/businesses/users'
+      path: '/users'
       fullPath: '/businesses/users'
       preLoaderRoute: typeof BusinessesUsersRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof BusinessesRouteRoute
     }
     '/api/sync/pull': {
       id: '/api/sync/pull'
@@ -575,15 +587,32 @@ const BusinessesBusinessIdRouteRouteWithChildren =
     BusinessesBusinessIdRouteRouteChildren,
   )
 
-const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  LoginRoute: LoginRoute,
+interface BusinessesRouteRouteChildren {
+  BusinessesBusinessIdRouteRoute: typeof BusinessesBusinessIdRouteRouteWithChildren
+  BusinessesCategoriesRoute: typeof BusinessesCategoriesRoute
+  BusinessesFeaturesRoute: typeof BusinessesFeaturesRoute
+  BusinessesNewRoute: typeof BusinessesNewRoute
+  BusinessesUsersRoute: typeof BusinessesUsersRoute
+  BusinessesIndexRoute: typeof BusinessesIndexRoute
+}
+
+const BusinessesRouteRouteChildren: BusinessesRouteRouteChildren = {
   BusinessesBusinessIdRouteRoute: BusinessesBusinessIdRouteRouteWithChildren,
   BusinessesCategoriesRoute: BusinessesCategoriesRoute,
   BusinessesFeaturesRoute: BusinessesFeaturesRoute,
   BusinessesNewRoute: BusinessesNewRoute,
   BusinessesUsersRoute: BusinessesUsersRoute,
   BusinessesIndexRoute: BusinessesIndexRoute,
+}
+
+const BusinessesRouteRouteWithChildren = BusinessesRouteRoute._addFileChildren(
+  BusinessesRouteRouteChildren,
+)
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  BusinessesRouteRoute: BusinessesRouteRouteWithChildren,
+  LoginRoute: LoginRoute,
   ApiSyncPullRoute: ApiSyncPullRoute,
   ApiSyncPushRoute: ApiSyncPushRoute,
 }

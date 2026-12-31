@@ -13,7 +13,7 @@ interface AppShellProps {
   children: ReactNode;
   activeBusiness?: NavBusinessContext | null;
   userRole?: "SUPER_ADMIN" | "OWNER" | "STAFF" | "CASHIER";
-  user?: Awaited<ReturnType<typeof getCurrentUser>>;
+  currentUser?: Awaited<ReturnType<typeof getCurrentUser>>;
 }
 
 interface NavItem {
@@ -25,12 +25,12 @@ interface NavItem {
   exact?: boolean;
 }
 
-export function AppShell({ children, activeBusiness, user }: AppShellProps) {
+export function AppShell({ children, activeBusiness, currentUser }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  // console.log("AppShell userRole:", user);
+  // console.log("AppShell userRole:", currentUser?.role);
   const globalNav: NavItem[] = [
-    ...(user?.role === "SUPER_ADMIN"
+    ...(currentUser?.role === "SUPER_ADMIN"
       ? [
           {
             key: "businesses",
@@ -212,7 +212,7 @@ export function AppShell({ children, activeBusiness, user }: AppShellProps) {
 
         <div className="flex items-center gap-2 shrink-0">
           <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">
-            {user?.role}
+            {currentUser?.role}
           </span>
           <span
             className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold"
