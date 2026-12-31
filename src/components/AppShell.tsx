@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
+import { logoutUser } from "#/server/auth";
 
 export interface NavBusinessContext {
   id: string;
@@ -148,6 +149,15 @@ export function AppShell({
     return pathname === resolved || pathname.startsWith(`${resolved}/`);
   };
 
+  const logout = async () => {
+    try {
+      await logoutUser();
+      window.location.href = "/login";
+    } catch (err) {
+      console.error("Logout failed:", err);
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-100 text-slate-900">
       {/* Top Bar */}
@@ -197,6 +207,12 @@ export function AppShell({
           )}
           <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">
             {userRole}
+          </span>
+          <span
+            className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold"
+            onClick={logout}
+          >
+            Logout
           </span>
         </div>
       </header>

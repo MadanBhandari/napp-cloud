@@ -2,6 +2,21 @@ Welcome to napp-cloud dashboard app!
 
 [Web](https://napp-cloud.vercel.app/)
 
+# Demo Login
+
+1. Super Admin
+admin@nappcloud.local admin123
+
+2. Owner
+owner@ghorahimart.local password123
+
+3. Cashier
+cashier@ghorahimart.local password123
+
+4. Staff
+staff@ghorahimart.local password123
+
+
 # Getting Started
 
 To run this application:
