@@ -400,7 +400,7 @@ function IdeaEditorPage() {
 
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
             <h2 className="text-sm font-extrabold text-slate-900">
-              Reference Links ({parsedLinks.length})
+              Hashtags ({parsedLinks.length})
             </h2>
             <textarea
               rows={4}
