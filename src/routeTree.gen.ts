@@ -20,6 +20,7 @@ import { Route as BusinessesBusinessIdIndexRouteImport } from './routes/business
 import { Route as BusinessesBusinessIdArticlesRouteImport } from './routes/businesses/$businessId/articles'
 import { Route as BusinessesBusinessIdContentRouteImport } from './routes/businesses/$businessId/content'
 import { Route as BusinessesBusinessIdCustomersRouteImport } from './routes/businesses/$businessId/customers'
+import { Route as BusinessesBusinessIdIdeasRouteImport } from './routes/businesses/$businessId/ideas'
 import { Route as BusinessesBusinessIdInvoicesRouteImport } from './routes/businesses/$businessId/invoices'
 import { Route as BusinessesBusinessIdPosRouteImport } from './routes/businesses/$businessId/pos'
 import { Route as BusinessesBusinessIdProductsRouteImport } from './routes/businesses/$businessId/products'
@@ -89,6 +90,12 @@ const BusinessesBusinessIdCustomersRoute =
     path: '/customers',
     getParentRoute: () => BusinessesBusinessIdRouteRoute,
   } as any)
+const BusinessesBusinessIdIdeasRoute =
+  BusinessesBusinessIdIdeasRouteImport.update({
+    id: '/ideas',
+    path: '/ideas',
+    getParentRoute: () => BusinessesBusinessIdRouteRoute,
+  } as any)
 const BusinessesBusinessIdInvoicesRoute =
   BusinessesBusinessIdInvoicesRouteImport.update({
     id: '/invoices',
@@ -148,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/businesses/$businessId/articles': typeof BusinessesBusinessIdArticlesRoute
   '/businesses/$businessId/content': typeof BusinessesBusinessIdContentRoute
   '/businesses/$businessId/customers': typeof BusinessesBusinessIdCustomersRoute
+  '/businesses/$businessId/ideas': typeof BusinessesBusinessIdIdeasRoute
   '/businesses/$businessId/invoices': typeof BusinessesBusinessIdInvoicesRoute
   '/businesses/$businessId/pos': typeof BusinessesBusinessIdPosRoute
   '/businesses/$businessId/products': typeof BusinessesBusinessIdProductsRoute
@@ -168,6 +176,7 @@ export interface FileRoutesByTo {
   '/businesses/$businessId/articles': typeof BusinessesBusinessIdArticlesRoute
   '/businesses/$businessId/content': typeof BusinessesBusinessIdContentRoute
   '/businesses/$businessId/customers': typeof BusinessesBusinessIdCustomersRoute
+  '/businesses/$businessId/ideas': typeof BusinessesBusinessIdIdeasRoute
   '/businesses/$businessId/invoices': typeof BusinessesBusinessIdInvoicesRoute
   '/businesses/$businessId/pos': typeof BusinessesBusinessIdPosRoute
   '/businesses/$businessId/products': typeof BusinessesBusinessIdProductsRoute
@@ -190,6 +199,7 @@ export interface FileRoutesById {
   '/businesses/$businessId/articles': typeof BusinessesBusinessIdArticlesRoute
   '/businesses/$businessId/content': typeof BusinessesBusinessIdContentRoute
   '/businesses/$businessId/customers': typeof BusinessesBusinessIdCustomersRoute
+  '/businesses/$businessId/ideas': typeof BusinessesBusinessIdIdeasRoute
   '/businesses/$businessId/invoices': typeof BusinessesBusinessIdInvoicesRoute
   '/businesses/$businessId/pos': typeof BusinessesBusinessIdPosRoute
   '/businesses/$businessId/products': typeof BusinessesBusinessIdProductsRoute
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/businesses/$businessId/articles'
     | '/businesses/$businessId/content'
     | '/businesses/$businessId/customers'
+    | '/businesses/$businessId/ideas'
     | '/businesses/$businessId/invoices'
     | '/businesses/$businessId/pos'
     | '/businesses/$businessId/products'
@@ -233,6 +244,7 @@ export interface FileRouteTypes {
     | '/businesses/$businessId/articles'
     | '/businesses/$businessId/content'
     | '/businesses/$businessId/customers'
+    | '/businesses/$businessId/ideas'
     | '/businesses/$businessId/invoices'
     | '/businesses/$businessId/pos'
     | '/businesses/$businessId/products'
@@ -254,6 +266,7 @@ export interface FileRouteTypes {
     | '/businesses/$businessId/articles'
     | '/businesses/$businessId/content'
     | '/businesses/$businessId/customers'
+    | '/businesses/$businessId/ideas'
     | '/businesses/$businessId/invoices'
     | '/businesses/$businessId/pos'
     | '/businesses/$businessId/products'
@@ -354,6 +367,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BusinessesBusinessIdCustomersRouteImport
       parentRoute: typeof BusinessesBusinessIdRouteRoute
     }
+    '/businesses/$businessId/ideas': {
+      id: '/businesses/$businessId/ideas'
+      path: '/ideas'
+      fullPath: '/businesses/$businessId/ideas'
+      preLoaderRoute: typeof BusinessesBusinessIdIdeasRouteImport
+      parentRoute: typeof BusinessesBusinessIdRouteRoute
+    }
     '/businesses/$businessId/invoices': {
       id: '/businesses/$businessId/invoices'
       path: '/invoices'
@@ -417,6 +437,7 @@ interface BusinessesBusinessIdRouteRouteChildren {
   BusinessesBusinessIdArticlesRoute: typeof BusinessesBusinessIdArticlesRoute
   BusinessesBusinessIdContentRoute: typeof BusinessesBusinessIdContentRoute
   BusinessesBusinessIdCustomersRoute: typeof BusinessesBusinessIdCustomersRoute
+  BusinessesBusinessIdIdeasRoute: typeof BusinessesBusinessIdIdeasRoute
   BusinessesBusinessIdInvoicesRoute: typeof BusinessesBusinessIdInvoicesRoute
   BusinessesBusinessIdPosRoute: typeof BusinessesBusinessIdPosRoute
   BusinessesBusinessIdProductsRoute: typeof BusinessesBusinessIdProductsRoute
@@ -433,6 +454,7 @@ const BusinessesBusinessIdRouteRouteChildren: BusinessesBusinessIdRouteRouteChil
     BusinessesBusinessIdArticlesRoute: BusinessesBusinessIdArticlesRoute,
     BusinessesBusinessIdContentRoute: BusinessesBusinessIdContentRoute,
     BusinessesBusinessIdCustomersRoute: BusinessesBusinessIdCustomersRoute,
+    BusinessesBusinessIdIdeasRoute: BusinessesBusinessIdIdeasRoute,
     BusinessesBusinessIdInvoicesRoute: BusinessesBusinessIdInvoicesRoute,
     BusinessesBusinessIdPosRoute: BusinessesBusinessIdPosRoute,
     BusinessesBusinessIdProductsRoute: BusinessesBusinessIdProductsRoute,

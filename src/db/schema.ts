@@ -421,7 +421,7 @@ export const socialPages = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
-  (t) => [index("idx_social_pages_business").on(t.businessId)]
+  (t) => [index("idx_social_pages_business").on(t.businessId)],
 );
 
 // Content items & scheduled posts
@@ -450,11 +450,14 @@ export const contentPosts = pgTable(
     }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
+    ideaId: uuid("idea_id").references(() => contentIdeas.id, {
+      onDelete: "set null",
+    }),
   },
   (t) => [
     index("idx_content_posts_business").on(t.businessId),
     index("idx_content_posts_status").on(t.businessId, t.status),
-  ]
+  ],
 );
 
 // ---------------------------------------------------------------------------
@@ -517,5 +520,44 @@ export const articles = pgTable(
     uniqueIndex("idx_articles_business_slug").on(t.businessId, t.slug),
     index("idx_articles_business").on(t.businessId),
     index("idx_articles_status").on(t.businessId, t.status),
-  ]
+  ],
+);
+
+// content ideas
+export const contentIdeaStatusEnum = pgEnum("content_idea_status", [
+  "NEW",
+  "RESEARCHING",
+  "SCRIPTING",
+  "READY",
+  "USED",
+  "ARCHIVED",
+]);
+
+export const contentIdeas = pgTable(
+  "content_ideas",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    topic: text("topic").notNull(), // e.g. "Ghorahi-Tulsipur road update"
+    angleOrHook: text("angle_or_hook"), // Opening 3-second hook / thumbnail angle
+    targetPlatform: socialPlatformEnum("target_platform")
+      .notNull()
+      .default("YOUTUBE"), // YOUTUBE | FACEBOOK | INSTAGRAM | TIKTOK | ...
+    format: text("format").notNull().default("VIDEO"), // VIDEO | SHORT | REEL | POST | CAROUSEL
+    scriptNotes: text("script_notes"), // Outline, talking points, references
+    referenceUrls: text("reference_urls"), // Comma or newline separated links
+    priority: text("priority").notNull().default("MEDIUM"), // LOW | MEDIUM | HIGH
+    status: contentIdeaStatusEnum("status").notNull().default("NEW"),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("idx_content_ideas_business").on(t.businessId),
+    index("idx_content_ideas_status").on(t.businessId, t.status),
+  ],
 );

@@ -55,60 +55,61 @@ export function AppShell({
         ...(activeBusiness.businessType === "CONTENT"
           ? [
               {
+                key: "ideas",
+                label: "Content Ideas",
+                to: "/businesses/$businessId/ideas",
+                params: { businessId: activeBusiness.id },
+              },
+              {
                 key: "content",
                 label: "Content & Socials",
                 to: "/businesses/$businessId/content",
                 params: { businessId: activeBusiness.id },
               },
-            ]
-          : []),
-
-        ...(activeBusiness.businessType === "CONTENT"
-          ? [
               {
                 key: "articles",
                 label: "Articles & Blog",
                 to: "/businesses/$businessId/articles",
                 params: { businessId: activeBusiness.id },
               },
+            ]
+          : []),
+        // Business-type RETAIL_POS
+        ...(activeBusiness.businessType === "RETAIL_POS"
+          ? [
               {
-                key: "content",
-                label: "Content & Socials",
-                to: "/businesses/$businessId/content",
+                key: "pos",
+                label: "POS Checkout",
+                to: "/businesses/$businessId/pos",
+                params: { businessId: activeBusiness.id },
+              },
+              {
+                key: "invoices",
+                label: "Sales / Invoices",
+                to: "/businesses/$businessId/invoices",
+                params: { businessId: activeBusiness.id },
+              },
+              {
+                key: "products",
+                label: "Products & Units",
+                to: "/businesses/$businessId/products",
+                params: { businessId: activeBusiness.id },
+              },
+              {
+                key: "purchases",
+                label: "Purchases / Stock",
+                to: "/businesses/$businessId/purchases",
+                params: { businessId: activeBusiness.id },
+              },
+              {
+                key: "suppliers",
+                label: "Suppliers",
+                to: "/businesses/$businessId/suppliers",
                 params: { businessId: activeBusiness.id },
               },
             ]
           : []),
-        {
-          key: "pos",
-          label: "POS Checkout",
-          to: "/businesses/$businessId/pos",
-          params: { businessId: activeBusiness.id },
-        },
-        {
-          key: "invoices",
-          label: "Sales / Invoices",
-          to: "/businesses/$businessId/invoices",
-          params: { businessId: activeBusiness.id },
-        },
-        {
-          key: "products",
-          label: "Products & Units",
-          to: "/businesses/$businessId/products",
-          params: { businessId: activeBusiness.id },
-        },
-        {
-          key: "purchases",
-          label: "Purchases / Stock",
-          to: "/businesses/$businessId/purchases",
-          params: { businessId: activeBusiness.id },
-        },
-        {
-          key: "suppliers",
-          label: "Suppliers",
-          to: "/businesses/$businessId/suppliers",
-          params: { businessId: activeBusiness.id },
-        },
+
         {
           key: "customers",
           label: "Customers / Khata",
