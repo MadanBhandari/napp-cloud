@@ -73,6 +73,12 @@ export function AppShell({
                 to: "/businesses/$businessId/articles",
                 params: { businessId: activeBusiness.id },
               },
+              {
+                key: "calendar",
+                label: "Content Calendar",
+                to: "/businesses/$businessId/calender",
+                params: { businessId: activeBusiness.id },
+              },
             ]
           : []),
         // Business-type RETAIL_POS
