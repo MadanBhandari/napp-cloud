@@ -127,17 +127,49 @@ export const shopSettings = pgTable("shop_settings", {
 });
 
 // ---------------------------------------------------------------------------
-// 4. Products & Bulk Units (Carton / Case / Box conversions)
+// 4. Categories & Bulk Units (Carton / Case / Box conversions), Variants & Attributes
 // ---------------------------------------------------------------------------
+export interface CategoryBulkUnitPreset {
+  unitName: string; // e.g. "Carton (30)", "Box (12)", "Crate (20)"
+  conversionFactor: number; // base units per bulk unit
+}
+
+export interface CategoryVariantAttribute {
+  key: string; // e.g. "ram", "storage", "size", "color"
+  label: string; // e.g. "RAM", "Storage", "Size", "Color"
+  options: string[]; // e.g. ["8GB", "12GB"], ["S", "M", "L", "XL"]
+  required: boolean;
+}
+
+export interface CategoryConfig {
+  defaultBaseUnit: string; // e.g. "pcs", "pkt", "bottle"
+  bulkUnitPresets: CategoryBulkUnitPreset[];
+  hasVariants: boolean;
+  variantAttributes: CategoryVariantAttribute[];
+  applicableBusinessTypes: (
+    "RETAIL_POS" | "RESTAURANT" | "CONSULTING" | "CONTENT"
+  )[];
+}
 export const categories = pgTable(
   "categories",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    businessId: uuid("business_id")
-      .references(() => businesses.id, { onDelete: "cascade" }), // null = Global Category (visible to all businesses)
+    businessId: uuid("business_id").references(() => businesses.id, {
+      onDelete: "cascade",
+    }), // null = Global Category (visible to all businesses)
     name: text("name").notNull(),
     nameNp: text("name_np"),
     isActive: boolean("is_active").notNull().default(true),
+    config: jsonb("config")
+      .$type<CategoryConfig>()
+      .notNull()
+      .default({
+        defaultBaseUnit: "pcs",
+        bulkUnitPresets: [],
+        hasVariants: false,
+        variantAttributes: [],
+        applicableBusinessTypes: ["RETAIL_POS"],
+      }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -146,7 +178,29 @@ export const categories = pgTable(
     index("idx_categories_business").on(t.businessId),
   ],
 );
+// Explicit per-business category assignments (SUPER_ADMIN)
+export const categoryAssignments = pgTable(
+  "category_assignments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    isEnabled: boolean("is_enabled").notNull().default(true),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("idx_cat_assignments_unique").on(t.categoryId, t.businessId),
+    index("idx_cat_assignments_business").on(t.businessId),
+  ],
+);
 
+// ---------------------------------------------------------------------------
+// 4. Products & Bulk Units (Carton / Case / Box conversions)
+// ---------------------------------------------------------------------------
 export const suppliers = pgTable(
   "suppliers",
   {
@@ -168,7 +222,9 @@ export const suppliers = pgTable(
     index("idx_suppliers_business").on(t.businessId),
   ],
 );
-
+// ---------------------------------------------------------------------------
+// 4. Products & Bulk Units (Carton / Case / Box conversions)
+// ---------------------------------------------------------------------------
 export const products = pgTable(
   "products",
   {
@@ -196,6 +252,10 @@ export const products = pgTable(
     supplierId: uuid("supplier_id").references(() => suppliers.id, {
       onDelete: "set null",
     }),
+    variantValues: jsonb("variant_values")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default({}),
   },
   (t) => [
     uniqueIndex("idx_products_business_sku").on(t.businessId, t.skuCode),

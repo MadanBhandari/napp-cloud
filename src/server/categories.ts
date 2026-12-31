@@ -1,63 +1,106 @@
 import { createServerFn } from "@tanstack/react-start";
-import { asc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db";
-import { categories } from "#/db/schema";
+import { businesses, categories, categoryAssignments } from "#/db/schema";
 import { getSessionUser } from "#/lib/auth";
 
-const CreateGlobalCategorySchema = z.object({
+const BusinessTypeSchema = z.enum([
+  "RETAIL_POS",
+  "RESTAURANT",
+  "CONSULTING",
+  "CONTENT",
+]);
+
+const BulkUnitPresetSchema = z.object({
+  unitName: z.string().min(1),
+  conversionFactor: z.number().int().positive(),
+});
+
+const VariantAttributeSchema = z.object({
+  key: z.string().min(1),
+  label: z.string().min(1),
+  options: z.array(z.string().min(1)).min(1),
+  required: z.boolean().default(false),
+});
+
+const CategoryConfigSchema = z.object({
+  defaultBaseUnit: z.string().min(1).default("pcs"),
+  bulkUnitPresets: z.array(BulkUnitPresetSchema).default([]),
+  hasVariants: z.boolean().default(false),
+  variantAttributes: z.array(VariantAttributeSchema).default([]),
+  applicableBusinessTypes: z
+    .array(BusinessTypeSchema)
+    .default(["RETAIL_POS"]),
+});
+
+const UpsertGlobalCategorySchema = z.object({
+  id: z.uuid().optional(),
   name: z.string().min(1),
   nameNp: z.string().optional(),
   isActive: z.boolean().default(true),
+  config: CategoryConfigSchema,
 });
 
-const UpdateGlobalCategorySchema = z.object({
-  id: z.uuid(),
-  name: z.string().min(1).optional(),
-  nameNp: z.string().nullable().optional(),
-  isActive: z.boolean().optional(),
+const SetCategoryAssignmentsSchema = z.object({
+  categoryId: z.uuid(),
+  applicableBusinessTypes: z.array(BusinessTypeSchema),
+  businessIds: z.array(z.uuid()), // explicit businesses enabled for this category
 });
 
-// Used inside each business workspace (returns global + tenant-specific categories)
-export const listBusinessCategories = createServerFn({ method: "GET" })
-  .validator(z.object({ businessId: z.uuid() }))
-  .handler(async ({ data }) => {
-    return db
-      .select()
-      .from(categories)
-      .where(
-        or(
-          isNull(categories.businessId),
-          eq(categories.businessId, data.businessId),
-        ),
-      )
-      .orderBy(asc(categories.name));
-  });
+function requireSuperAdminSession() {
+  const session = getSessionUser();
+  if (!session || session.role !== "SUPER_ADMIN") {
+    throw new Error("Forbidden: SUPER_ADMIN access required.");
+  }
+  return session;
+}
 
-// SUPER_ADMIN: list all global categories
-export const listGlobalCategories = createServerFn({ method: "GET" }).handler(
-  async () => {
-    const session = getSessionUser();
-    if (!session || session.role !== "SUPER_ADMIN") {
-      throw new Error("Forbidden: SUPER_ADMIN access required.");
-    }
+export const listGlobalCategoriesWithAssignments = createServerFn({
+  method: "GET",
+}).handler(async () => {
+  requireSuperAdminSession();
 
-    return db
+  const [cats, allBusinesses, assignments] = await Promise.all([
+    db
       .select()
       .from(categories)
       .where(isNull(categories.businessId))
-      .orderBy(asc(categories.name));
-  },
-);
+      .orderBy(asc(categories.name)),
+    db
+      .select({
+        id: businesses.id,
+        name: businesses.name,
+        businessType: businesses.businessType,
+        isActive: businesses.isActive,
+      })
+      .from(businesses)
+      .orderBy(asc(businesses.name)),
+    db.select().from(categoryAssignments),
+  ]);
 
-export const createGlobalCategory = createServerFn({ method: "POST" })
-  .validator(CreateGlobalCategorySchema)
+  return { categories: cats, businesses: allBusinesses, assignments };
+});
+
+export const saveGlobalCategoryConfig = createServerFn({ method: "POST" })
+  .validator(UpsertGlobalCategorySchema)
   .handler(async ({ data }) => {
-    const session = getSessionUser();
-    if (!session || session.role !== "SUPER_ADMIN") {
-      throw new Error(
-        "Forbidden: Only SUPER_ADMIN can create global categories.",
-      );
+    requireSuperAdminSession();
+
+    if (data.id) {
+      const [updated] = await db
+        .update(categories)
+        .set({
+          name: data.name.trim(),
+          nameNp: data.nameNp?.trim() || null,
+          isActive: data.isActive,
+          config: data.config,
+          updatedAt: new Date(),
+        })
+        .where(eq(categories.id, data.id))
+        .returning();
+      if (!updated) throw new Error("Category not found.");
+      return updated;
     }
 
     const [created] = await db
@@ -67,34 +110,95 @@ export const createGlobalCategory = createServerFn({ method: "POST" })
         name: data.name.trim(),
         nameNp: data.nameNp?.trim() || null,
         isActive: data.isActive,
+        config: data.config,
       })
       .returning();
 
     return created;
   });
 
-export const updateGlobalCategory = createServerFn({ method: "POST" })
-  .validator(UpdateGlobalCategorySchema)
+export const setCategoryAssignments = createServerFn({ method: "POST" })
+  .validator(SetCategoryAssignmentsSchema)
   .handler(async ({ data }) => {
-    const session = getSessionUser();
-    if (!session || session.role !== "SUPER_ADMIN") {
-      throw new Error(
-        "Forbidden: Only SUPER_ADMIN can update global categories.",
-      );
-    }
+    requireSuperAdminSession();
 
-    const { id, name, nameNp, isActive } = data;
-    const [updated] = await db
-      .update(categories)
-      .set({
-        ...(name !== undefined ? { name: name.trim() } : {}),
-        ...(nameNp !== undefined ? { nameNp: nameNp?.trim() || null } : {}),
-        ...(isActive !== undefined ? { isActive } : {}),
-        updatedAt: new Date(),
-      })
-      .where(eq(categories.id, id))
-      .returning();
+    return db.transaction(async (tx) => {
+      const [cat] = await tx
+        .select()
+        .from(categories)
+        .where(eq(categories.id, data.categoryId))
+        .limit(1);
+      if (!cat) throw new Error("Category not found.");
 
-    if (!updated) throw new Error("Category not found.");
-    return updated;
+      await tx
+        .update(categories)
+        .set({
+          config: {
+            ...cat.config,
+            applicableBusinessTypes: data.applicableBusinessTypes,
+          },
+          updatedAt: new Date(),
+        })
+        .where(eq(categories.id, data.categoryId));
+
+      await tx
+        .delete(categoryAssignments)
+        .where(eq(categoryAssignments.categoryId, data.categoryId));
+
+      if (data.businessIds.length > 0) {
+        await tx.insert(categoryAssignments).values(
+          data.businessIds.map((businessId) => ({
+            categoryId: data.categoryId,
+            businessId,
+            isEnabled: true,
+          }))
+        );
+      }
+
+      return { ok: true };
+    });
+  });
+
+// Workspace loader: returns global categories matching businessType OR explicitly assigned,
+// plus tenant-owned categories.
+export const listBusinessCategories = createServerFn({ method: "GET" })
+  .validator(z.object({ businessId: z.uuid() }))
+  .handler(async ({ data }) => {
+    const [biz] = await db
+      .select({ id: businesses.id, businessType: businesses.businessType })
+      .from(businesses)
+      .where(eq(businesses.id, data.businessId))
+      .limit(1);
+
+    if (!biz) return [];
+
+    const [rows, explicitAssignments] = await Promise.all([
+      db
+        .select()
+        .from(categories)
+        .where(
+          and(
+            eq(categories.isActive, true),
+            or(isNull(categories.businessId), eq(categories.businessId, data.businessId))
+          )
+        )
+        .orderBy(asc(categories.name)),
+      db
+        .select()
+        .from(categoryAssignments)
+        .where(
+          and(
+            eq(categoryAssignments.businessId, data.businessId),
+            eq(categoryAssignments.isEnabled, true)
+          )
+        ),
+    ]);
+
+    const explicitIds = new Set(explicitAssignments.map((a) => a.categoryId));
+
+    return rows.filter((cat) => {
+      if (cat.businessId === data.businessId) return true;
+      if (explicitIds.has(cat.id)) return true;
+      return cat.config?.applicableBusinessTypes?.includes(biz.businessType);
+    });
   });
