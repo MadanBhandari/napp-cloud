@@ -199,7 +199,7 @@ export const categoryAssignments = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// 4. Products & Bulk Units (Carton / Case / Box conversions)
+// 4. Suppliers & Supplier Transactions (Payables / Udharo)
 // ---------------------------------------------------------------------------
 export const suppliers = pgTable(
   "suppliers",
@@ -214,12 +214,47 @@ export const suppliers = pgTable(
     panNumber: text("pan_number"),
     address: text("address"),
     isActive: boolean("is_active").notNull().default(true),
+    balancePaisa: integer("balance_paisa").notNull().default(0),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (t) => [
     uniqueIndex("idx_suppliers_business_name").on(t.businessId, t.name),
     index("idx_suppliers_business").on(t.businessId),
+  ],
+);
+
+export const supplierTxTypeEnum = pgEnum("supplier_tx_type", [
+  "PURCHASE_BILL", // Increases payable balance (we owe more)
+  "PAYMENT", // Decreases payable balance (we paid them)
+  "RETURN", // Decreases payable balance (returned stock)
+  "ADJUSTMENT", // Manual signed adjustment
+]);
+
+export const supplierTransactions = pgTable(
+  "supplier_transactions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    supplierId: uuid("supplier_id")
+      .notNull()
+      .references(() => suppliers.id, { onDelete: "cascade" }),
+    txType: supplierTxTypeEnum("tx_type").notNull(),
+    amountPaisa: integer("amount_paisa").notNull(), // Positive amount (or signed for ADJUSTMENT)
+    paymentMethod: text("payment_method").notNull().default("CASH"), // CASH | BANK | FONEPAY | CHEQUE | CREDIT
+    referenceNo: text("reference_no"), // Bill #, Cheque #, or Transaction ID
+    dateBs: text("date_bs").notNull(), // YYYY-MM-DD (BS)
+    notes: text("notes"),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("idx_supplier_tx_business").on(t.businessId),
+    index("idx_supplier_tx_supplier").on(t.supplierId),
   ],
 );
 // ---------------------------------------------------------------------------
