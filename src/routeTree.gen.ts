@@ -30,6 +30,7 @@ import { Route as BusinessesBusinessIdPosRouteImport } from './routes/businesses
 import { Route as BusinessesBusinessIdProductsRouteImport } from './routes/businesses/$businessId/products'
 import { Route as BusinessesBusinessIdPurchasesRouteImport } from './routes/businesses/$businessId/purchases'
 import { Route as BusinessesBusinessIdSettingsRouteImport } from './routes/businesses/$businessId/settings'
+import { Route as BusinessesBusinessIdStocksRouteImport } from './routes/businesses/$businessId/stocks'
 import { Route as BusinessesBusinessIdSuppliersRouteImport } from './routes/businesses/$businessId/suppliers'
 import { Route as BusinessesBusinessIdSyncRouteImport } from './routes/businesses/$businessId/sync'
 import { Route as BusinessesBusinessIdUsersRouteImport } from './routes/businesses/$businessId/users'
@@ -151,6 +152,12 @@ const BusinessesBusinessIdSettingsRoute =
     path: '/settings',
     getParentRoute: () => BusinessesBusinessIdRouteRoute,
   } as any)
+const BusinessesBusinessIdStocksRoute =
+  BusinessesBusinessIdStocksRouteImport.update({
+    id: '/stocks',
+    path: '/stocks',
+    getParentRoute: () => BusinessesBusinessIdRouteRoute,
+  } as any)
 const BusinessesBusinessIdSuppliersRoute =
   BusinessesBusinessIdSuppliersRouteImport.update({
     id: '/suppliers',
@@ -203,6 +210,7 @@ export interface FileRoutesByFullPath {
   '/businesses/$businessId/products': typeof BusinessesBusinessIdProductsRoute
   '/businesses/$businessId/purchases': typeof BusinessesBusinessIdPurchasesRoute
   '/businesses/$businessId/settings': typeof BusinessesBusinessIdSettingsRoute
+  '/businesses/$businessId/stocks': typeof BusinessesBusinessIdStocksRoute
   '/businesses/$businessId/suppliers': typeof BusinessesBusinessIdSuppliersRoute
   '/businesses/$businessId/sync': typeof BusinessesBusinessIdSyncRoute
   '/businesses/$businessId/users': typeof BusinessesBusinessIdUsersRoute
@@ -229,6 +237,7 @@ export interface FileRoutesByTo {
   '/businesses/$businessId/products': typeof BusinessesBusinessIdProductsRoute
   '/businesses/$businessId/purchases': typeof BusinessesBusinessIdPurchasesRoute
   '/businesses/$businessId/settings': typeof BusinessesBusinessIdSettingsRoute
+  '/businesses/$businessId/stocks': typeof BusinessesBusinessIdStocksRoute
   '/businesses/$businessId/suppliers': typeof BusinessesBusinessIdSuppliersRoute
   '/businesses/$businessId/sync': typeof BusinessesBusinessIdSyncRoute
   '/businesses/$businessId/users': typeof BusinessesBusinessIdUsersRoute
@@ -258,6 +267,7 @@ export interface FileRoutesById {
   '/businesses/$businessId/products': typeof BusinessesBusinessIdProductsRoute
   '/businesses/$businessId/purchases': typeof BusinessesBusinessIdPurchasesRoute
   '/businesses/$businessId/settings': typeof BusinessesBusinessIdSettingsRoute
+  '/businesses/$businessId/stocks': typeof BusinessesBusinessIdStocksRoute
   '/businesses/$businessId/suppliers': typeof BusinessesBusinessIdSuppliersRoute
   '/businesses/$businessId/sync': typeof BusinessesBusinessIdSyncRoute
   '/businesses/$businessId/users': typeof BusinessesBusinessIdUsersRoute
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/businesses/$businessId/products'
     | '/businesses/$businessId/purchases'
     | '/businesses/$businessId/settings'
+    | '/businesses/$businessId/stocks'
     | '/businesses/$businessId/suppliers'
     | '/businesses/$businessId/sync'
     | '/businesses/$businessId/users'
@@ -314,6 +325,7 @@ export interface FileRouteTypes {
     | '/businesses/$businessId/products'
     | '/businesses/$businessId/purchases'
     | '/businesses/$businessId/settings'
+    | '/businesses/$businessId/stocks'
     | '/businesses/$businessId/suppliers'
     | '/businesses/$businessId/sync'
     | '/businesses/$businessId/users'
@@ -342,6 +354,7 @@ export interface FileRouteTypes {
     | '/businesses/$businessId/products'
     | '/businesses/$businessId/purchases'
     | '/businesses/$businessId/settings'
+    | '/businesses/$businessId/stocks'
     | '/businesses/$businessId/suppliers'
     | '/businesses/$businessId/sync'
     | '/businesses/$businessId/users'
@@ -507,6 +520,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BusinessesBusinessIdSettingsRouteImport
       parentRoute: typeof BusinessesBusinessIdRouteRoute
     }
+    '/businesses/$businessId/stocks': {
+      id: '/businesses/$businessId/stocks'
+      path: '/stocks'
+      fullPath: '/businesses/$businessId/stocks'
+      preLoaderRoute: typeof BusinessesBusinessIdStocksRouteImport
+      parentRoute: typeof BusinessesBusinessIdRouteRoute
+    }
     '/businesses/$businessId/suppliers': {
       id: '/businesses/$businessId/suppliers'
       path: '/suppliers'
@@ -555,6 +575,7 @@ interface BusinessesBusinessIdRouteRouteChildren {
   BusinessesBusinessIdProductsRoute: typeof BusinessesBusinessIdProductsRoute
   BusinessesBusinessIdPurchasesRoute: typeof BusinessesBusinessIdPurchasesRoute
   BusinessesBusinessIdSettingsRoute: typeof BusinessesBusinessIdSettingsRoute
+  BusinessesBusinessIdStocksRoute: typeof BusinessesBusinessIdStocksRoute
   BusinessesBusinessIdSuppliersRoute: typeof BusinessesBusinessIdSuppliersRoute
   BusinessesBusinessIdSyncRoute: typeof BusinessesBusinessIdSyncRoute
   BusinessesBusinessIdUsersRoute: typeof BusinessesBusinessIdUsersRoute
@@ -574,6 +595,7 @@ const BusinessesBusinessIdRouteRouteChildren: BusinessesBusinessIdRouteRouteChil
     BusinessesBusinessIdProductsRoute: BusinessesBusinessIdProductsRoute,
     BusinessesBusinessIdPurchasesRoute: BusinessesBusinessIdPurchasesRoute,
     BusinessesBusinessIdSettingsRoute: BusinessesBusinessIdSettingsRoute,
+    BusinessesBusinessIdStocksRoute: BusinessesBusinessIdStocksRoute,
     BusinessesBusinessIdSuppliersRoute: BusinessesBusinessIdSuppliersRoute,
     BusinessesBusinessIdSyncRoute: BusinessesBusinessIdSyncRoute,
     BusinessesBusinessIdUsersRoute: BusinessesBusinessIdUsersRoute,

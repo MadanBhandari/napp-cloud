@@ -25,7 +25,11 @@ interface NavItem {
   exact?: boolean;
 }
 
-export function AppShell({ children, activeBusiness, currentUser }: AppShellProps) {
+export function AppShell({
+  children,
+  activeBusiness,
+  currentUser,
+}: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   // console.log("AppShell userRole:", currentUser?.role);
@@ -91,6 +95,13 @@ export function AppShell({ children, activeBusiness, currentUser }: AppShellProp
         // Business-type RETAIL_POS
         ...(activeBusiness.businessType === "RETAIL_POS"
           ? [
+              {
+                key: "stocks",
+                label: "Stocks",
+                to: "/businesses/$businessId/stocks",
+                params: { businessId: activeBusiness.id },
+              },
+
               {
                 key: "pos",
                 label: "POS Checkout",
