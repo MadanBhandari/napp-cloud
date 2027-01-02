@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { listBusinessProducts } from "#/server/products";
 import {
   listBusinessStockBatches,
-  receiveStockBatch,
+  receiveBulkStockBatches,
 } from "#/server/purchases";
 import { listBusinessSuppliers } from "#/server/suppliers";
 
@@ -19,11 +19,33 @@ export const Route = createFileRoute("/businesses/$businessId/purchases")({
   component: BusinessPurchasesPage,
 });
 
+interface StockLineDraft {
+  rowId: string;
+  productId: string;
+  batchNumber: string;
+  qtyBase: string;
+  costNpr: string;
+  expiryDateAd: string;
+}
+
+type PaymentMethod = "CREDIT" | "CASH" | "BANK" | "FONEPAY" | "CHEQUE";
+
 function formatNPR(paisa: number): string {
   return `Rs. ${(paisa / 100).toLocaleString("en-NP", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
+}
+
+function makeEmptyRow(defaultProductId = ""): StockLineDraft {
+  return {
+    rowId: crypto.randomUUID(),
+    productId: defaultProductId,
+    batchNumber: "",
+    qtyBase: "",
+    costNpr: "",
+    expiryDateAd: "",
+  };
 }
 
 function BusinessPurchasesPage() {
@@ -35,32 +57,53 @@ function BusinessPurchasesPage() {
   const suppliers = initialData.suppliers;
 
   const [showForm, setShowForm] = useState(false);
-  const [productId, setProductId] = useState(products[0]?.id ?? "");
-  const [batchNumber, setBatchNumber] = useState("");
+
+  // Shared purchase header fields
   const [supplierId, setSupplierId] = useState("");
-  const [qtyBase, setQtyBase] = useState("");
-  const [costNpr, setCostNpr] = useState("");
-  const [expiryDateAd, setExpiryDateAd] = useState("");
-  const [receivedDateBs, setReceivedDateBs] = useState("2083-09-07");
+  const [billNumber, setBillNumber] = useState("");
+  const [receivedDateBs, setReceivedDateBs] = useState("2083-09-17");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CREDIT");
+  const [recordSupplierBill, setRecordSupplierBill] = useState(true);
+  const [notes, setNotes] = useState("");
+
+  // Dynamic product rows
+  const [rows, setRows] = useState<StockLineDraft[]>([
+    makeEmptyRow(products[0]?.id ?? ""),
+  ]);
 
   // Table search & filters
   const [searchQuery, setSearchQuery] = useState("");
   const [stockFilter, setStockFilter] = useState<"ALL" | "IN_STOCK" | "DEPLETED">("ALL");
 
   const [saving, setSaving] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [banner, setBanner] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
-  const selectedProduct = products.find((p) => p.id === productId);
   const selectedSupplier = suppliers.find((s) => s.id === supplierId);
 
+  const productById = useMemo(() => {
+    const map = new Map<string, (typeof products)[number]>();
+    for (const p of products) map.set(p.id, p);
+    return map;
+  }, [products]);
+
   const estimatedTotalPaisa = useMemo(() => {
-    const qty = Number(qtyBase);
-    const cost = Number(costNpr);
-    if (!Number.isFinite(qty) || !Number.isFinite(cost) || qty <= 0 || cost < 0) {
-      return 0;
-    }
-    return Math.round(qty * cost * 100);
-  }, [qtyBase, costNpr]);
+    return rows.reduce((sum, row) => {
+      const qty = Number(row.qtyBase);
+      const cost = Number(row.costNpr);
+      if (
+        !Number.isFinite(qty) ||
+        !Number.isFinite(cost) ||
+        qty <= 0 ||
+        cost < 0
+      ) {
+        return sum;
+      }
+      return sum + Math.round(qty * cost * 100);
+    }, 0);
+  }, [rows]);
 
   const filteredBatches = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -82,58 +125,107 @@ function BusinessPurchasesPage() {
     });
   }, [batches, searchQuery, stockFilter]);
 
+  const updateRow = (
+    rowId: string,
+    patch: Partial<Omit<StockLineDraft, "rowId">>,
+  ) => {
+    setRows((prev) =>
+      prev.map((row) => (row.rowId === rowId ? { ...row, ...patch } : row)),
+    );
+  };
+
+  const addRow = () => {
+    setRows((prev) => [...prev, makeEmptyRow(products[0]?.id ?? "")]);
+  };
+
+  const removeRow = (rowId: string) => {
+    setRows((prev) => (prev.length > 1 ? prev.filter((r) => r.rowId !== rowId) : prev));
+  };
+
   const reloadBatches = async () => {
     const fresh = await listBusinessStockBatches({ data: { businessId } });
     setBatches(fresh);
   };
 
-  const handleReceive = async (e: React.FormEvent) => {
+  const handleReceiveBulk = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg(null);
+    setBanner(null);
 
-    const parsedQty = Number(qtyBase);
-    const costPaisa = Math.round(Number(costNpr) * 100);
+    const parsedItems: {
+      productId: string;
+      batchNumber?: string;
+      qtyBase: number;
+      costPricePerBasePaisa: number;
+      expiryDateAd?: string;
+    }[] = [];
 
-    if (!productId) {
-      setErrorMsg("Select a product first.");
-      return;
-    }
-    if (!Number.isInteger(parsedQty) || parsedQty <= 0) {
-      setErrorMsg("Enter a valid positive base-unit quantity.");
-      return;
-    }
-    if (!Number.isFinite(costPaisa) || costPaisa < 0) {
-      setErrorMsg("Enter a valid cost price in NPR.");
-      return;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const qty = Number(r.qtyBase);
+      const costPaisa = Math.round(Number(r.costNpr) * 100);
+
+      if (!r.productId) {
+        setBanner({ type: "err", text: `Row ${i + 1}: Select a product.` });
+        return;
+      }
+      if (!Number.isInteger(qty) || qty <= 0) {
+        setBanner({
+          type: "err",
+          text: `Row ${i + 1}: Enter a valid positive integer quantity.`,
+        });
+        return;
+      }
+      if (!Number.isFinite(costPaisa) || costPaisa < 0) {
+        setBanner({
+          type: "err",
+          text: `Row ${i + 1}: Enter a valid cost price in NPR.`,
+        });
+        return;
+      }
+
+      parsedItems.push({
+        productId: r.productId,
+        batchNumber: r.batchNumber.trim() || undefined,
+        qtyBase: qty,
+        costPricePerBasePaisa: costPaisa,
+        expiryDateAd: r.expiryDateAd || undefined,
+      });
     }
 
     setSaving(true);
     try {
-      await receiveStockBatch({
+      const result = await receiveBulkStockBatches({
         data: {
           businessId,
-          productId,
-          batchNumber: batchNumber.trim() || undefined,
           supplierId: supplierId || undefined,
           supplierName: selectedSupplier?.name || undefined,
-          qtyBase: parsedQty,
-          costPricePerBasePaisa: costPaisa,
-          expiryDateAd: expiryDateAd || undefined,
+          billNumber: billNumber.trim() || undefined,
           receivedDateBs: receivedDateBs.trim(),
+          recordSupplierBill: Boolean(supplierId && recordSupplierBill),
+          paymentMethod,
+          notes: notes.trim() || undefined,
+          items: parsedItems,
         },
       });
 
-      setBatchNumber("");
+      setBillNumber("");
       setSupplierId("");
-      setQtyBase("");
-      setCostNpr("");
-      setExpiryDateAd("");
+      setNotes("");
+      setRows([makeEmptyRow(products[0]?.id ?? "")]);
       setShowForm(false);
+      setBanner({
+        type: "ok",
+        text: `Received ${result.count} stock batch(es) totaling ${formatNPR(result.totalBillPaisa)}.`,
+      });
       await reloadBatches();
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : "Failed to receive stock batch."
-      );
+      setBanner({
+        type: "err",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Failed to receive stock batches.",
+      });
     } finally {
       setSaving(false);
     }
@@ -147,8 +239,8 @@ function BusinessPurchasesPage() {
             Purchases &amp; Stock Batches (FEFO)
           </h1>
           <p className="text-xs text-slate-500">
-            Receive distributor stock batches, per-unit costs, and expiry dates
-            for tenant-scoped inventory.
+            Receive multiple products from the same supplier in a single bill
+            with per-item costs and expiry dates.
           </p>
         </div>
         <button
@@ -156,66 +248,29 @@ function BusinessPurchasesPage() {
           onClick={() => setShowForm((v) => !v)}
           className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold"
         >
-          {showForm ? "Close Form" : "+ Stock-In Batch"}
+          {showForm ? "Close Form" : "+ Stock-In Bill"}
         </button>
       </div>
 
-      {errorMsg && (
-        <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
-          {errorMsg}
+      {banner && (
+        <div
+          className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold ${
+            banner.type === "ok"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+              : "bg-rose-50 border-rose-200 text-rose-700"
+          }`}
+        >
+          {banner.text}
         </div>
       )}
 
       {showForm && (
         <form
-          onSubmit={handleReceive}
+          onSubmit={handleReceiveBulk}
           className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-4"
         >
+          {/* Shared Supplier & Bill Header */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="purchase-product"
-                className="block text-xs font-bold text-slate-700 mb-1"
-              >
-                Product *
-              </label>
-              <select
-                id="purchase-product"
-                required
-                value={productId}
-                onChange={(e) => setProductId(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold"
-              >
-                {products.length === 0 && (
-                  <option value="">
-                    No products available — add one first
-                  </option>
-                )}
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.skuCode} — {p.nameEn} ({p.baseUnitName})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="purchase-batch"
-                className="block text-xs font-bold text-slate-700 mb-1"
-              >
-                Batch Number
-              </label>
-              <input
-                id="purchase-batch"
-                type="text"
-                value={batchNumber}
-                onChange={(e) => setBatchNumber(e.target.value)}
-                placeholder="Optional"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-mono"
-              />
-            </div>
-
             <div>
               <label
                 htmlFor="purchase-supplier"
@@ -240,56 +295,18 @@ function BusinessPurchasesPage() {
 
             <div>
               <label
-                htmlFor="purchase-qty"
+                htmlFor="purchase-bill"
                 className="block text-xs font-bold text-slate-700 mb-1"
               >
-                Quantity ({selectedProduct?.baseUnitName ?? "base units"}) *
+                Bill / Invoice #
               </label>
               <input
-                id="purchase-qty"
-                type="number"
-                min="1"
-                required
-                value={qtyBase}
-                onChange={(e) => setQtyBase(e.target.value)}
-                placeholder="0"
+                id="purchase-bill"
+                type="text"
+                value={billNumber}
+                onChange={(e) => setBillNumber(e.target.value)}
+                placeholder="Shared bill ref"
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-mono"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="purchase-cost"
-                className="block text-xs font-bold text-slate-700 mb-1"
-              >
-                Cost / {selectedProduct?.baseUnitName ?? "unit"} (NPR) *
-              </label>
-              <input
-                id="purchase-cost"
-                type="number"
-                step="0.01"
-                min="0"
-                required
-                value={costNpr}
-                onChange={(e) => setCostNpr(e.target.value)}
-                placeholder="0.00"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="purchase-expiry"
-                className="block text-xs font-bold text-slate-700 mb-1"
-              >
-                Expiry Date (AD)
-              </label>
-              <input
-                id="purchase-expiry"
-                type="date"
-                value={expiryDateAd}
-                onChange={(e) => setExpiryDateAd(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
               />
             </div>
 
@@ -310,17 +327,203 @@ function BusinessPurchasesPage() {
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-mono"
               />
             </div>
+
+            <div>
+              <label
+                htmlFor="purchase-payment"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Payment Method
+              </label>
+              <select
+                id="purchase-payment"
+                value={paymentMethod}
+                onChange={(e) =>
+                  setPaymentMethod(e.target.value as PaymentMethod)
+                }
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+              >
+                <option value="CREDIT">Credit (Adds to Payable)</option>
+                <option value="CASH">Cash Paid</option>
+                <option value="BANK">Bank Transfer</option>
+                <option value="FONEPAY">Fonepay / QR</option>
+                <option value="CHEQUE">Cheque</option>
+              </select>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
-            <p className="text-xs font-bold text-slate-600">
-              Estimated Batch Total:{" "}
-              <span className="text-slate-900 font-extrabold">
-                {formatNPR(estimatedTotalPaisa)}
-              </span>
-            </p>
+          {supplierId && (
+            <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={recordSupplierBill}
+                onChange={(e) => setRecordSupplierBill(e.target.checked)}
+                className="rounded border-slate-300 text-emerald-600"
+              />
+              Record total bill in {selectedSupplier?.name ?? "supplier"} ledger
+            </label>
+          )}
 
-            <div className="flex justify-end gap-2">
+          {/* Line Items */}
+          <div className="space-y-2.5 pt-2 border-t border-slate-200">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                Products in This Bill ({rows.length})
+              </h2>
+              <button
+                type="button"
+                onClick={addRow}
+                disabled={products.length === 0}
+                className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white text-xs font-bold"
+              >
+                + Add Product Row
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {rows.map((row, idx) => {
+                const product = productById.get(row.productId);
+                const lineQty = Number(row.qtyBase);
+                const lineCost = Number(row.costNpr);
+                const lineTotalPaisa =
+                  Number.isFinite(lineQty) &&
+                  Number.isFinite(lineCost) &&
+                  lineQty > 0 &&
+                  lineCost >= 0
+                    ? Math.round(lineQty * lineCost * 100)
+                    : 0;
+
+                return (
+                  <div
+                    key={row.rowId}
+                    className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 p-3 rounded-xl bg-white border border-slate-200 items-end"
+                  >
+                    <div className="lg:col-span-4">
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Product #{idx + 1} *
+                      </label>
+                      <select
+                        required
+                        value={row.productId}
+                        onChange={(e) =>
+                          updateRow(row.rowId, { productId: e.target.value })
+                        }
+                        className="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
+                      >
+                        {products.length === 0 && (
+                          <option value="">No products available</option>
+                        )}
+                        {products.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.skuCode} — {p.nameEn} ({p.baseUnitName})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="lg:col-span-2">
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Qty ({product?.baseUnitName ?? "unit"}) *
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        required
+                        value={row.qtyBase}
+                        onChange={(e) =>
+                          updateRow(row.rowId, { qtyBase: e.target.value })
+                        }
+                        placeholder="0"
+                        className="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs font-mono"
+                      />
+                    </div>
+
+                    <div className="lg:col-span-2">
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Cost / Unit (NPR) *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        required
+                        value={row.costNpr}
+                        onChange={(e) =>
+                          updateRow(row.rowId, { costNpr: e.target.value })
+                        }
+                        placeholder="0.00"
+                        className="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs font-mono"
+                      />
+                    </div>
+
+                    <div className="lg:col-span-2">
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Expiry (AD)
+                      </label>
+                      <input
+                        type="date"
+                        value={row.expiryDateAd}
+                        onChange={(e) =>
+                          updateRow(row.rowId, { expiryDateAd: e.target.value })
+                        }
+                        className="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs"
+                      />
+                    </div>
+
+                    <div className="lg:col-span-1">
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Batch #
+                      </label>
+                      <input
+                        type="text"
+                        value={row.batchNumber}
+                        onChange={(e) =>
+                          updateRow(row.rowId, { batchNumber: e.target.value })
+                        }
+                        placeholder="Opt"
+                        className="w-full px-2 py-2 rounded-lg border border-slate-300 text-xs font-mono"
+                      />
+                    </div>
+
+                    <div className="lg:col-span-1 flex items-center justify-between lg:justify-end gap-2 pb-1">
+                      <span className="text-[11px] font-bold text-slate-600 lg:hidden">
+                        {formatNPR(lineTotalPaisa)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeRow(row.rowId)}
+                        disabled={rows.length === 1}
+                        className="px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 disabled:opacity-40 text-xs font-bold"
+                        title="Remove row"
+                      >
+                        &times;
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
+            <div className="flex-1 min-w-[200px]">
+              <input
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Bill notes (optional)"
+                className="w-full max-w-sm px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs"
+              />
+            </div>
+
+            <div className="flex items-center gap-4">
+              <p className="text-xs font-bold text-slate-600">
+                Bill Total:{" "}
+                <span className="text-base text-slate-900 font-black">
+                  {formatNPR(estimatedTotalPaisa)}
+                </span>
+              </p>
+
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
@@ -331,9 +534,11 @@ function BusinessPurchasesPage() {
               <button
                 type="submit"
                 disabled={saving || products.length === 0}
-                className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white text-xs font-extrabold"
+                className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white text-xs font-extrabold"
               >
-                {saving ? "Saving..." : "Receive Batch"}
+                {saving
+                  ? "Saving..."
+                  : `Receive ${rows.length} Item${rows.length > 1 ? "s" : ""}`}
               </button>
             </div>
           </div>
@@ -371,7 +576,7 @@ function BusinessPurchasesPage() {
               value={stockFilter}
               onChange={(e) =>
                 setStockFilter(
-                  e.target.value as "ALL" | "IN_STOCK" | "DEPLETED"
+                  e.target.value as "ALL" | "IN_STOCK" | "DEPLETED",
                 )
               }
               className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
@@ -404,6 +609,7 @@ function BusinessPurchasesPage() {
         </div>
       </div>
 
+      {/* Existing Batches Table */}
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>

@@ -555,9 +555,9 @@ function BusinessSuppliersPage() {
                   </td>
                   <td className="py-3 px-3 text-xs text-slate-700">
                     <div className="font-mono">{s.phone ?? "—"}</div>
-                    {s.email && (
+                    {/* {s.email && (
                       <div className="text-[11px] text-slate-500">{s.email}</div>
-                    )}
+                    )} */}
                   </td>
                   <td className="py-3 px-3 text-xs text-slate-600">
                     <div className="font-mono">{s.panNumber ?? "—"}</div>
