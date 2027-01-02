@@ -4,6 +4,7 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db";
 import {
+  businesses,
   products,
   stockBatches,
   suppliers,
@@ -117,7 +118,9 @@ export const receiveBulkStockBatches = createServerFn({ method: "POST" })
   .validator(ReceiveBulkStockSchema)
   .handler(async ({ data }) => {
     return db.transaction(async (tx) => {
-      const requestedProductIds = [...new Set(data.items.map((i) => i.productId))];
+      const requestedProductIds = [
+        ...new Set(data.items.map((i) => i.productId)),
+      ];
       const validProducts = await tx
         .select({ id: products.id })
         .from(products)
@@ -214,4 +217,77 @@ export const receiveBulkStockBatches = createServerFn({ method: "POST" })
         totalBillPaisa,
       };
     });
+  });
+
+export const getPurchaseBillDetail = createServerFn({ method: "GET" })
+  .validator(z.object({ businessId: z.uuid(), refId: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    const [biz] = await db
+      .select()
+      .from(businesses)
+      .where(eq(businesses.id, data.businessId))
+      .limit(1);
+
+    if (!biz) throw new Error("Business not found.");
+
+    const allBatches = await db
+      .select({
+        id: stockBatches.id,
+        productId: stockBatches.productId,
+        skuCode: products.skuCode,
+        productName: products.nameEn,
+        baseUnitName: products.baseUnitName,
+        supplierId: stockBatches.supplierId,
+        supplierName: stockBatches.supplierName,
+        batchNumber: stockBatches.batchNumber,
+        initialQtyBase: stockBatches.initialQtyBase,
+        remainingQtyBase: stockBatches.remainingQtyBase,
+        costPricePerBasePaisa: stockBatches.costPricePerBasePaisa,
+        expiryDateAd: stockBatches.expiryDateAd,
+        receivedDateBs: stockBatches.receivedDateBs,
+        createdAt: stockBatches.createdAt,
+      })
+      .from(stockBatches)
+      .innerJoin(products, eq(stockBatches.productId, products.id))
+      .where(eq(stockBatches.businessId, data.businessId));
+
+    const anchor = allBatches.find((b) => b.id === data.refId);
+    const items = anchor
+      ? anchor.batchNumber
+        ? allBatches.filter(
+            (b) =>
+              b.batchNumber === anchor.batchNumber &&
+              b.receivedDateBs === anchor.receivedDateBs &&
+              (b.supplierId ?? "") === (anchor.supplierId ?? ""),
+          )
+        : [anchor]
+      : allBatches.filter((b) => b.batchNumber === data.refId);
+
+    if (items.length === 0) {
+      throw new Error("Purchase entry not found.");
+    }
+
+    const supplier = items[0].supplierId
+      ? ((
+          await db
+            .select()
+            .from(suppliers)
+            .where(eq(suppliers.id, items[0].supplierId))
+            .limit(1)
+        )[0] ?? null)
+      : null;
+
+    const totalCostPaisa = items.reduce(
+      (sum, it) => sum + it.initialQtyBase * it.costPricePerBasePaisa,
+      0,
+    );
+
+    return {
+      business: biz,
+      supplier,
+      billNumber: items[0].batchNumber ?? items[0].id.slice(0, 8).toUpperCase(),
+      receivedDateBs: items[0].receivedDateBs,
+      items,
+      totalCostPaisa,
+    };
   });

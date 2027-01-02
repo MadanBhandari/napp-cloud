@@ -7,7 +7,7 @@ import {
 } from "#/server/invoices";
 import { listBusinessProducts } from "#/server/products";
 
-export const Route = createFileRoute("/businesses/$businessId/invoices")({
+export const Route = createFileRoute("/businesses/$businessId/invoices/")({
   loader: async ({ params }) => {
     const [invoices, customers, products] = await Promise.all([
       listBusinessInvoices({ data: { businessId: params.businessId } }),

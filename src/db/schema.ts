@@ -657,3 +657,60 @@ export const contentIdeas = pgTable(
     index("idx_content_ideas_status").on(t.businessId, t.status),
   ],
 );
+
+// Purhase Order
+export const purchaseOrderStatusEnum = pgEnum("purchase_order_status", [
+  "DRAFT",
+  "SENT",
+  "APPROVED",
+  "RECEIVED",
+  "CANCELLED",
+]);
+
+export const purchaseOrders = pgTable(
+  "purchase_orders",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    supplierId: uuid("supplier_id").references(() => suppliers.id, {
+      onDelete: "set null",
+    }),
+    poNumber: text("po_number").notNull(),
+    docKind: text("doc_kind").notNull().default("PURCHASE_ORDER"), // PURCHASE_ORDER | ESTIMATE
+    dateBs: text("date_bs").notNull(),
+    validUntilBs: text("valid_until_bs"),
+    subtotalPaisa: integer("subtotal_paisa").notNull().default(0),
+    discountPaisa: integer("discount_paisa").notNull().default(0),
+    vatAmountPaisa: integer("vat_amount_paisa").notNull().default(0),
+    grandTotalPaisa: integer("grand_total_paisa").notNull().default(0),
+    status: purchaseOrderStatusEnum("status").notNull().default("DRAFT"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("idx_po_business_number").on(t.businessId, t.poNumber),
+    index("idx_po_business").on(t.businessId),
+  ],
+);
+
+export const purchaseOrderItems = pgTable(
+  "purchase_order_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    purchaseOrderId: uuid("purchase_order_id")
+      .notNull()
+      .references(() => purchaseOrders.id, { onDelete: "cascade" }),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "restrict" }),
+    unitName: text("unit_name").notNull().default("pcs"),
+    conversionFactor: integer("conversion_factor").notNull().default(1),
+    qtyOrdered: integer("qty_ordered").notNull(),
+    unitCostPaisa: integer("unit_cost_paisa").notNull(),
+    lineTotalPaisa: integer("line_total_paisa").notNull(),
+  },
+  (t) => [index("idx_po_items_po").on(t.purchaseOrderId)],
+);

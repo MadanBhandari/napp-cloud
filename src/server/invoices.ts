@@ -8,6 +8,7 @@ import {
   invoiceItems,
   invoices,
   khataCustomers,
+  products,
 } from "#/db/schema";
 
 const CreateInvoiceSchema = z.object({
@@ -25,7 +26,7 @@ const CreateInvoiceSchema = z.object({
         description: z.string().min(1),
         qtyBase: z.number().int().positive(),
         unitPricePaisa: z.number().int().min(0),
-      })
+      }),
     )
     .min(1),
 });
@@ -49,8 +50,8 @@ export const listBusinessInvoices = createServerFn({ method: "GET" })
         khataCustomers,
         and(
           eq(invoices.customerId, khataCustomers.id),
-          eq(khataCustomers.businessId, data.businessId)
-        )
+          eq(khataCustomers.businessId, data.businessId),
+        ),
       )
       .where(eq(invoices.businessId, data.businessId))
       .orderBy(desc(invoices.createdAt));
@@ -76,15 +77,15 @@ export const createBusinessInvoice = createServerFn({ method: "POST" })
         .where(
           and(
             eq(invoices.businessId, data.businessId),
-            eq(invoices.fiscalYear, biz.currentFiscalYear)
-          )
+            eq(invoices.fiscalYear, biz.currentFiscalYear),
+          ),
         );
 
       const nextSeq = (countRow?.cnt ?? 0) + 1;
       const invoiceNumber = `${biz.currentFiscalYear}-${String(nextSeq).padStart(5, "0")}`;
       const subtotalPaisa = data.items.reduce(
         (sum, item) => sum + item.qtyBase * item.unitPricePaisa,
-        0
+        0,
       );
       const taxable = Math.max(0, subtotalPaisa - data.discountPaisa);
       const vatAmountPaisa =
@@ -120,7 +121,7 @@ export const createBusinessInvoice = createServerFn({ method: "POST" })
           qtyBase: item.qtyBase,
           unitPricePaisa: item.unitPricePaisa,
           lineTotalPaisa: item.qtyBase * item.unitPricePaisa,
-        }))
+        })),
       );
 
       if (data.paymentMethod === "UDHARO" && data.customerId) {
@@ -133,11 +134,67 @@ export const createBusinessInvoice = createServerFn({ method: "POST" })
           .where(
             and(
               eq(khataCustomers.id, data.customerId),
-              eq(khataCustomers.businessId, data.businessId)
-            )
+              eq(khataCustomers.businessId, data.businessId),
+            ),
           );
       }
 
       return created;
     });
+  });
+
+export const getInvoiceDetail = createServerFn({ method: "GET" })
+  .validator(z.object({ businessId: z.uuid(), invoiceId: z.uuid() }))
+  .handler(async ({ data }) => {
+    const [biz] = await db
+      .select()
+      .from(businesses)
+      .where(eq(businesses.id, data.businessId))
+      .limit(1);
+
+    if (!biz) throw new Error("Business not found.");
+
+    const [invoice] = await db
+      .select()
+      .from(invoices)
+      .where(
+        and(
+          eq(invoices.id, data.invoiceId),
+          eq(invoices.businessId, data.businessId),
+        ),
+      )
+      .limit(1);
+
+    if (!invoice) throw new Error("Invoice not found.");
+
+    const customer = invoice.customerId
+      ? ((
+          await db
+            .select()
+            .from(khataCustomers)
+            .where(eq(khataCustomers.id, invoice.customerId))
+            .limit(1)
+        )[0] ?? null)
+      : null;
+
+    const items = await db
+      .select({
+        id: invoiceItems.id,
+        productId: invoiceItems.productId,
+        skuCode: products.skuCode,
+        productName: products.nameEn,
+        unitName: invoiceItems.unitName,
+        conversionFactor: invoiceItems.conversionFactor,
+        qtyUnit: invoiceItems.qtyUnit,
+        qtyBase: invoiceItems.qtyBase,
+        unitPricePaisa: invoiceItems.unitPricePaisa,
+        discountPaisa: invoiceItems.discountPaisa,
+        vatRateBps: invoiceItems.vatRateBps,
+        lineTotalPaisa: invoiceItems.lineTotalPaisa,
+      })
+      .from(invoiceItems)
+      .innerJoin(products, eq(invoiceItems.productId, products.id))
+      .where(eq(invoiceItems.invoiceId, invoice.id));
+
+    return { business: biz, invoice, customer, items };
   });

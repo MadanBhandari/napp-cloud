@@ -121,6 +121,12 @@ export function AppShell({
                 params: { businessId: activeBusiness.id },
               },
               {
+                key: 'purchase-orders',
+                label: 'Purchase Orders',
+                to: '/businesses/$businessId/purchase-orders',
+                params: { businessId: activeBusiness.id },
+              },
+              {
                 key: "purchases",
                 label: "Purchases / Stock",
                 to: "/businesses/$businessId/purchases",
