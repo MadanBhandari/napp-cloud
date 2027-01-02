@@ -1,7 +1,17 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  ProductForm,
+  type EditableProductSeed,
+  type ProductFormValues,
+} from "#/components/ProductForm";
 import { listBusinessCategories } from "#/server/categories";
-import { createBusinessProduct, listBusinessProducts } from "#/server/products";
+import {
+  createBusinessProduct,
+  deleteBusinessProduct,
+  listBusinessProducts,
+  updateBusinessProduct,
+} from "#/server/products";
 import { listBusinessSuppliers } from "#/server/suppliers";
 
 export const Route = createFileRoute("/businesses/$businessId/products")({
@@ -15,13 +25,6 @@ export const Route = createFileRoute("/businesses/$businessId/products")({
   },
   component: BusinessProductsPage,
 });
-
-interface BulkUnitDraft {
-  unitName: string;
-  conversionFactor: number;
-  bulkBarcode: string;
-  bulkSellingPriceNpr: string;
-}
 
 function formatNPR(paisa: number): string {
   return `Rs. ${(paisa / 100).toLocaleString("en-NP", {
@@ -38,24 +41,11 @@ function BusinessProductsPage() {
   const categories = initialData.categories;
   const suppliers = initialData.suppliers;
 
-  // Form fields
-  const [skuCode, setSkuCode] = useState("");
-  const [barcode, setBarcode] = useState("");
-  const [nameEn, setNameEn] = useState("");
-  const [nameNp, setNameNp] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [supplierId, setSupplierId] = useState("");
-  const [brand, setBrand] = useState("");
-  const [baseUnitName, setBaseUnitName] = useState("pcs");
-  const [mrpNpr, setMrpNpr] = useState("");
-  const [reorderLevelBase, setReorderLevelBase] = useState("10");
-  const [isVatExempt, setIsVatExempt] = useState(false);
-  const [variantValues, setVariantValues] = useState<Record<string, string>>(
-    {},
-  );
-  const [bulkUnits, setBulkUnits] = useState<BulkUnitDraft[]>([]);
+  const [editingProduct, setEditingProduct] =
+    useState<EditableProductSeed | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // Catalog search & filter
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
 
@@ -64,11 +54,6 @@ function BusinessProductsPage() {
     type: "ok" | "err";
     text: string;
   } | null>(null);
-
-  const selectedCategory = categories.find((c) => c.id === categoryId) ?? null;
-  const variantAttributes = selectedCategory?.config?.hasVariants
-    ? (selectedCategory.config.variantAttributes ?? [])
-    : [];
 
   const categoryFilterOptions = useMemo(() => {
     const names = new Set<string>();
@@ -100,120 +85,105 @@ function BusinessProductsPage() {
     });
   }, [products, searchQuery, categoryFilter]);
 
-  const handleCategoryChange = (nextId: string) => {
-    setCategoryId(nextId);
-    setVariantValues({});
-
-    const cat = categories.find((c) => c.id === nextId);
-    if (!cat?.config) return;
-
-    if (cat.config.defaultBaseUnit) {
-      setBaseUnitName(cat.config.defaultBaseUnit);
-    }
-
-    if (cat.config.bulkUnitPresets?.length) {
-      setBulkUnits(
-        cat.config.bulkUnitPresets.map((p) => ({
-          unitName: p.unitName,
-          conversionFactor: p.conversionFactor,
-          bulkBarcode: "",
-          bulkSellingPriceNpr: "",
-        })),
-      );
-    } else {
-      setBulkUnits([]);
-    }
-
-    if (cat.config.hasVariants && cat.config.variantAttributes?.length) {
-      const defaults: Record<string, string> = {};
-      for (const attr of cat.config.variantAttributes) {
-        if (attr.options[0]) defaults[attr.key] = attr.options[0];
-      }
-      setVariantValues(defaults);
-    }
-  };
-
   const reloadProducts = async () => {
     const fresh = await listBusinessProducts({ data: { businessId } });
     setProducts(fresh);
   };
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBanner(null);
-
-    if (!categoryId || !selectedCategory) {
-      setBanner({ type: "err", text: "Please select a category." });
-      return;
-    }
-
-    for (const attr of variantAttributes) {
-      if (attr.required && !variantValues[attr.key]) {
-        setBanner({
-          type: "err",
-          text: `Please select ${attr.label} for this category.`,
-        });
-        return;
-      }
-    }
-
-    const mrpPaisa = Math.round(Number(mrpNpr) * 100);
-    if (!Number.isFinite(mrpPaisa) || mrpPaisa <= 0) {
-      setBanner({ type: "err", text: "Enter a valid selling price / MRP." });
-      return;
-    }
-
+  const handleFormSubmit = async (values: ProductFormValues) => {
     setSaving(true);
+    setBanner(null);
     try {
-      const validBulkUnits = bulkUnits
-        .filter((u) => u.unitName.trim() && u.conversionFactor > 0)
-        .map((u) => ({
-          unitName: u.unitName.trim(),
-          conversionFactor: u.conversionFactor,
-          bulkBarcode: u.bulkBarcode.trim() || undefined,
-          bulkSellingPricePaisa: u.bulkSellingPriceNpr
-            ? Math.round(Number(u.bulkSellingPriceNpr) * 100)
-            : undefined,
-        }));
-
-      await createBusinessProduct({
-        data: {
-          businessId,
-          skuCode,
-          barcode: barcode || undefined,
-          nameEn,
-          nameNp: nameNp || undefined,
-          categoryId: selectedCategory.id,
-          category: selectedCategory.name,
-          supplierId: supplierId || null,
-          brand: brand || undefined,
-          baseUnitName,
-          mrpPaisa,
-          isVatExempt,
-          reorderLevelBase: Math.max(0, Number(reorderLevelBase) || 0),
-          variantValues,
-          bulkUnits: validBulkUnits,
-        } as never,
-      });
-
-      setSkuCode("");
-      setBarcode("");
-      setNameEn("");
-      setNameNp("");
-      setBrand("");
-      setMrpNpr("");
-      setVariantValues({});
-      setBulkUnits([]);
-      setBanner({ type: "ok", text: "Product added to catalog." });
+      if (editingProduct) {
+        await updateBusinessProduct({
+          data: {
+            id: editingProduct.id,
+            businessId,
+            skuCode: values.skuCode,
+            barcode: values.barcode || null,
+            nameEn: values.nameEn,
+            nameNp: values.nameNp || null,
+            categoryId: values.categoryId || null,
+            category: values.categoryName,
+            supplierId: values.supplierId || null,
+            brand: values.brand || null,
+            baseUnitName: values.baseUnitName,
+            mrpPaisa: values.mrpPaisa,
+            isVatExempt: values.isVatExempt,
+            reorderLevelBase: values.reorderLevelBase,
+            variantValues: values.variantValues,
+            bulkUnits: values.bulkUnits,
+          },
+        });
+        setEditingProduct(null);
+        setFormKey((k) => k + 1);
+        setBanner({ type: "ok", text: "Product updated." });
+      } else {
+        await createBusinessProduct({
+          data: {
+            businessId,
+            skuCode: values.skuCode,
+            barcode: values.barcode || undefined,
+            nameEn: values.nameEn,
+            nameNp: values.nameNp || undefined,
+            categoryId: values.categoryId || null,
+            category: values.categoryName,
+            supplierId: values.supplierId || null,
+            brand: values.brand || undefined,
+            baseUnitName: values.baseUnitName,
+            mrpPaisa: values.mrpPaisa,
+            isVatExempt: values.isVatExempt,
+            reorderLevelBase: values.reorderLevelBase,
+            variantValues: values.variantValues,
+            bulkUnits: values.bulkUnits,
+          } as never,
+        });
+        setFormKey((k) => k + 1);
+        setBanner({ type: "ok", text: "Product added to catalog." });
+      }
       await reloadProducts();
     } catch (err) {
       setBanner({
         type: "err",
-        text: err instanceof Error ? err.message : "Failed to add product.",
+        text: err instanceof Error ? err.message : "Failed to save product.",
       });
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleDelete = async (product: (typeof products)[number]) => {
+    const confirmed = window.confirm(
+      `Delete "${product.nameEn}" (${product.skuCode})? This cannot be undone.`,
+    );
+    if (!confirmed) return;
+
+    setDeletingId(product.id);
+    setBanner(null);
+    try {
+      await deleteBusinessProduct({
+        data: { id: product.id, businessId },
+      });
+      if (editingProduct?.id === product.id) {
+        setEditingProduct(null);
+        setFormKey((k) => k + 1);
+      }
+      setBanner({ type: "ok", text: `Deleted ${product.nameEn}.` });
+      await reloadProducts();
+    } catch (err) {
+      setBanner({
+        type: "err",
+        text: err instanceof Error ? err.message : "Failed to delete product.",
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const startEdit = (product: (typeof products)[number]) => {
+    setEditingProduct(product as EditableProductSeed);
+    setBanner(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   return (
@@ -240,382 +210,23 @@ function BusinessProductsPage() {
         </div>
       )}
 
-      {/* Add Product Form */}
-      <form
-        onSubmit={handleCreate}
-        className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4"
-      >
-        <h2 className="text-sm font-extrabold text-slate-900">New Product</h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div>
-            <label
-              htmlFor="product-sku"
-              className="block text-xs font-bold text-slate-700 mb-1"
-            >
-              SKU Code *
-            </label>
-            <input
-              id="product-sku"
-              type="text"
-              required
-              value={skuCode}
-              onChange={(e) => setSkuCode(e.target.value)}
-              placeholder="e.g. IP16-256"
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="product-barcode"
-              className="block text-xs font-bold text-slate-700 mb-1"
-            >
-              Barcode
-            </label>
-            <input
-              id="product-barcode"
-              type="text"
-              value={barcode}
-              onChange={(e) => setBarcode(e.target.value)}
-              placeholder="Optional"
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="product-name-en"
-              className="block text-xs font-bold text-slate-700 mb-1"
-            >
-              Product Name (EN) *
-            </label>
-            <input
-              id="product-name-en"
-              type="text"
-              required
-              value={nameEn}
-              onChange={(e) => setNameEn(e.target.value)}
-              placeholder="Product name in English"
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="product-name-np"
-              className="block text-xs font-bold text-slate-700 mb-1"
-            >
-              Product Name (Nepali)
-            </label>
-            <input
-              id="product-name-np"
-              type="text"
-              value={nameNp}
-              onChange={(e) => setNameNp(e.target.value)}
-              placeholder="नेपाली नाम"
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="product-category"
-              className="block text-xs font-bold text-slate-700 mb-1"
-            >
-              Category *
-            </label>
-            <select
-              id="product-category"
-              required
-              value={categoryId}
-              onChange={(e) => handleCategoryChange(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
-            >
-              <option value="">Select category...</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label
-              htmlFor="product-supplier"
-              className="block text-xs font-bold text-slate-700 mb-1"
-            >
-              Default Supplier
-            </label>
-            <select
-              id="product-supplier"
-              value={supplierId}
-              onChange={(e) => setSupplierId(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
-            >
-              <option value="">None</option>
-              {suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label
-              htmlFor="product-brand"
-              className="block text-xs font-bold text-slate-700 mb-1"
-            >
-              Brand
-            </label>
-            <input
-              id="product-brand"
-              type="text"
-              value={brand}
-              onChange={(e) => setBrand(e.target.value)}
-              placeholder="Optional"
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="product-base-unit"
-              className="block text-xs font-bold text-slate-700 mb-1"
-            >
-              Base Unit *
-            </label>
-            <input
-              id="product-base-unit"
-              type="text"
-              required
-              value={baseUnitName}
-              onChange={(e) => setBaseUnitName(e.target.value)}
-              placeholder="pcs, pkt, kg"
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="product-mrp"
-              className="block text-xs font-bold text-slate-700 mb-1"
-            >
-              Selling Price / MRP (NPR) *
-            </label>
-            <input
-              id="product-mrp"
-              type="number"
-              required
-              min="0.01"
-              step="0.01"
-              value={mrpNpr}
-              onChange={(e) => setMrpNpr(e.target.value)}
-              placeholder="0.00"
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="product-reorder"
-              className="block text-xs font-bold text-slate-700 mb-1"
-            >
-              Reorder Alert Qty
-            </label>
-            <input
-              id="product-reorder"
-              type="number"
-              min="0"
-              value={reorderLevelBase}
-              onChange={(e) => setReorderLevelBase(e.target.value)}
-              placeholder="10"
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono"
-            />
-          </div>
-
-          <div className="sm:col-span-2 flex items-end">
-            <label className="w-full flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isVatExempt}
-                onChange={(e) => setIsVatExempt(e.target.checked)}
-                className="rounded border-slate-300 text-emerald-600"
-              />
-              VAT Exempt Item
-            </label>
-          </div>
-        </div>
-
-        {/* Category-Driven Variants */}
-        {variantAttributes.length > 0 && (
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-              {selectedCategory?.name} Variants
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {variantAttributes.map((attr) => (
-                <div key={attr.key}>
-                  <label
-                    htmlFor={`variant-${attr.key}`}
-                    className="block text-xs font-bold text-slate-700 mb-1"
-                  >
-                    {attr.label} {attr.required ? "*" : ""}
-                  </label>
-                  <select
-                    id={`variant-${attr.key}`}
-                    required={attr.required}
-                    value={variantValues[attr.key] ?? ""}
-                    onChange={(e) =>
-                      setVariantValues((prev) => ({
-                        ...prev,
-                        [attr.key]: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
-                  >
-                    <option value="">Select {attr.label}</option>
-                    {attr.options.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Bulk Units */}
-        {bulkUnits.length > 0 && (
-          <div className="space-y-2">
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-              Bulk Units
-            </p>
-            {bulkUnits.map((bu, idx) => (
-              <div
-                key={`${bu.unitName}-${idx}`}
-                className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50"
-              >
-                <div>
-                  <label
-                    htmlFor={`bulk-name-${idx}`}
-                    className="block text-[11px] font-bold text-slate-600 mb-1"
-                  >
-                    Unit Name
-                  </label>
-                  <input
-                    id={`bulk-name-${idx}`}
-                    type="text"
-                    value={bu.unitName}
-                    onChange={(e) =>
-                      setBulkUnits((prev) =>
-                        prev.map((row, i) =>
-                          i === idx ? { ...row, unitName: e.target.value } : row,
-                        ),
-                      )
-                    }
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor={`bulk-factor-${idx}`}
-                    className="block text-[11px] font-bold text-slate-600 mb-1"
-                  >
-                    Conversion Factor
-                  </label>
-                  <input
-                    id={`bulk-factor-${idx}`}
-                    type="number"
-                    min="1"
-                    value={bu.conversionFactor}
-                    onChange={(e) =>
-                      setBulkUnits((prev) =>
-                        prev.map((row, i) =>
-                          i === idx
-                            ? {
-                                ...row,
-                                conversionFactor: Math.max(
-                                  1,
-                                  Number(e.target.value) || 1,
-                                ),
-                              }
-                            : row,
-                        ),
-                      )
-                    }
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor={`bulk-price-${idx}`}
-                    className="block text-[11px] font-bold text-slate-600 mb-1"
-                  >
-                    Bulk Price (NPR)
-                  </label>
-                  <input
-                    id={`bulk-price-${idx}`}
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={bu.bulkSellingPriceNpr}
-                    onChange={(e) =>
-                      setBulkUnits((prev) =>
-                        prev.map((row, i) =>
-                          i === idx
-                            ? { ...row, bulkSellingPriceNpr: e.target.value }
-                            : row,
-                        ),
-                      )
-                    }
-                    placeholder="Optional"
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor={`bulk-barcode-${idx}`}
-                    className="block text-[11px] font-bold text-slate-600 mb-1"
-                  >
-                    Bulk Barcode
-                  </label>
-                  <input
-                    id={`bulk-barcode-${idx}`}
-                    type="text"
-                    value={bu.bulkBarcode}
-                    onChange={(e) =>
-                      setBulkUnits((prev) =>
-                        prev.map((row, i) =>
-                          i === idx
-                            ? { ...row, bulkBarcode: e.target.value }
-                            : row,
-                        ),
-                      )
-                    }
-                    placeholder="Optional"
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono"
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white text-xs font-extrabold"
-          >
-            {saving ? "Saving..." : "+ Add Product"}
-          </button>
-        </div>
-      </form>
+      <ProductForm
+        key={`${editingProduct?.id ?? "new"}-${formKey}`}
+        mode={editingProduct ? "edit" : "create"}
+        initialProduct={editingProduct}
+        categories={categories}
+        suppliers={suppliers}
+        saving={saving}
+        onSubmit={handleFormSubmit}
+        onCancel={
+          editingProduct
+            ? () => {
+                setEditingProduct(null);
+                setFormKey((k) => k + 1);
+              }
+            : undefined
+        }
+      />
 
       {/* Catalog Table */}
       <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
@@ -663,7 +274,10 @@ function BusinessProductsPage() {
 
           <div className="flex items-center gap-3 text-xs text-slate-500">
             <span>
-              Showing <strong className="text-slate-900">{filteredProducts.length}</strong>{" "}
+              Showing{" "}
+              <strong className="text-slate-900">
+                {filteredProducts.length}
+              </strong>{" "}
               of <strong className="text-slate-900">{products.length}</strong>
             </span>
             {(searchQuery || categoryFilter !== "ALL") && (
@@ -689,6 +303,7 @@ function BusinessProductsPage() {
                 <th className="py-2.5 px-3">Category</th>
                 <th className="py-2.5 px-3">Unit</th>
                 <th className="py-2.5 px-3 text-right">MRP</th>
+                <th className="py-2.5 px-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -710,12 +325,29 @@ function BusinessProductsPage() {
                   <td className="py-2.5 px-3 text-right font-extrabold text-slate-900">
                     {formatNPR(p.mrpPaisa)}
                   </td>
+                  <td className="py-2.5 px-3 text-right space-x-2 text-xs font-bold whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(p)}
+                      className="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deletingId === p.id}
+                      onClick={() => void handleDelete(p)}
+                      className="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                    >
+                      {deletingId === p.id ? "Deleting..." : "Delete"}
+                    </button>
+                  </td>
                 </tr>
               ))}
               {filteredProducts.length === 0 && (
                 <tr>
                   <td
-                    colSpan={4}
+                    colSpan={5}
                     className="py-8 text-center text-xs text-slate-400"
                   >
                     No matching products in catalog.

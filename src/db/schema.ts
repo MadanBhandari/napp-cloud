@@ -274,6 +274,8 @@ export const products = pgTable(
     nameNp: text("name_np"),
     category: text("category").notNull().default("OTHER"),
     brand: text("brand").notNull().default("Generic"),
+    // units: text("units").notNull().default("pcs"), // e.g. "pcs", "pkt", "bottle"
+    // bulkUnits: jsonb("bulk_units").notNull().default([]),
     baseUnitName: text("base_unit_name").notNull().default("pkt"),
     mrpPaisa: integer("mrp_paisa").notNull(),
     isVatExempt: boolean("is_vat_exempt").notNull().default(false),

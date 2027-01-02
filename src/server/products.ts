@@ -5,47 +5,67 @@ import { z } from "zod";
 import { db } from "#/db";
 import { products, productUnits } from "#/db/schema";
 
-const ProductUnitInputSchema = z.object({
+const BulkUnitInputSchema = z.object({
   unitName: z.string().min(1),
   conversionFactor: z.number().int().min(2),
-  bulkBarcode: z.string().optional(),
-  bulkSellingPricePaisa: z.number().int().min(0).optional(),
+  bulkBarcode: z.string().nullable().optional(),
+  bulkSellingPricePaisa: z.number().int().min(0).nullable().optional(),
 });
+
+const VariantValuesSchema = z.record(z.string(), z.string()).default({});
 
 const CreateProductSchema = z.object({
   businessId: z.uuid(),
   skuCode: z.string().min(1),
-  barcode: z.string().optional(),
+  barcode: z.string().nullable().optional(),
   nameEn: z.string().min(1),
-  nameNp: z.string().optional(),
-  category: z.string().default("OTHER"),
-  brand: z.string().default("Generic"),
-  baseUnitName: z.string().default("pkt"),
+  nameNp: z.string().nullable().optional(),
+  categoryId: z.uuid().nullable().optional(),
+  category: z.string().min(1).default("OTHER"),
+  supplierId: z.uuid().nullable().optional(),
+  brand: z.string().nullable().optional(),
+  baseUnitName: z.string().min(1).default("pkt"),
   mrpPaisa: z.number().int().min(0),
   isVatExempt: z.boolean().default(false),
   reorderLevelBase: z.number().int().min(0).default(24),
-  units: z.array(ProductUnitInputSchema).optional(),
+  variantValues: VariantValuesSchema,
+  bulkUnits: z.array(BulkUnitInputSchema).default([]),
 });
 
-const UpdateProductSchema = CreateProductSchema.partial().extend({
+const UpdateProductSchema = CreateProductSchema.extend({
   id: z.uuid(),
-  businessId: z.uuid(),
   isActive: z.boolean().optional(),
 });
+
+function normalizeBulkUnits(
+  businessId: string,
+  productId: string,
+  bulkUnits: z.infer<typeof BulkUnitInputSchema>[],
+) {
+  return bulkUnits.map((u) => ({
+    businessId,
+    productId,
+    unitName: u.unitName.trim(),
+    conversionFactor: u.conversionFactor,
+    bulkBarcode: u.bulkBarcode?.trim() || null,
+    bulkSellingPricePaisa: u.bulkSellingPricePaisa ?? null,
+  }));
+}
 
 export const listBusinessProducts = createServerFn({ method: "GET" })
   .validator(z.object({ businessId: z.uuid() }))
   .handler(async ({ data }) => {
-    const productRows = await db
-      .select()
-      .from(products)
-      .where(eq(products.businessId, data.businessId))
-      .orderBy(desc(products.updatedAt));
-
-    const unitRows = await db
-      .select()
-      .from(productUnits)
-      .where(eq(productUnits.businessId, data.businessId));
+    const [productRows, unitRows] = await Promise.all([
+      db
+        .select()
+        .from(products)
+        .where(eq(products.businessId, data.businessId))
+        .orderBy(desc(products.updatedAt)),
+      db
+        .select()
+        .from(productUnits)
+        .where(eq(productUnits.businessId, data.businessId)),
+    ]);
 
     const unitsByProduct = new Map<string, typeof unitRows>();
     for (const u of unitRows) {
@@ -73,27 +93,23 @@ export const createBusinessProduct = createServerFn({ method: "POST" })
           barcode: data.barcode?.trim() || null,
           nameEn: data.nameEn.trim(),
           nameNp: data.nameNp?.trim() || null,
+          categoryId: data.categoryId ?? null,
           category: data.category.trim(),
-          brand: data.brand.trim(),
+          supplierId: data.supplierId ?? null,
+          brand: data.brand?.trim() || "Generic",
           baseUnitName: data.baseUnitName.trim(),
           mrpPaisa: data.mrpPaisa,
           isVatExempt: data.isVatExempt,
           reorderLevelBase: data.reorderLevelBase,
+          variantValues: data.variantValues,
           isActive: true,
         })
         .returning();
 
-      if (data.units && data.units.length > 0) {
-        await tx.insert(productUnits).values(
-          data.units.map((u) => ({
-            businessId: data.businessId,
-            productId: created.id,
-            unitName: u.unitName.trim(),
-            conversionFactor: u.conversionFactor,
-            bulkBarcode: u.bulkBarcode?.trim() || null,
-            bulkSellingPricePaisa: u.bulkSellingPricePaisa ?? null,
-          }))
-        );
+      if (data.bulkUnits.length > 0) {
+        await tx
+          .insert(productUnits)
+          .values(normalizeBulkUnits(data.businessId, created.id, data.bulkUnits));
       }
 
       return created;
@@ -103,22 +119,67 @@ export const createBusinessProduct = createServerFn({ method: "POST" })
 export const updateBusinessProduct = createServerFn({ method: "POST" })
   .validator(UpdateProductSchema)
   .handler(async ({ data }) => {
-    const { id, businessId, units, ...rest } = data;
+    const { id, businessId, bulkUnits, isActive, ...patch } = data;
 
-    const [updated] = await db
-      .update(products)
-      .set({
-        ...rest,
-        ...(rest.skuCode ? { skuCode: rest.skuCode.trim() } : {}),
-        ...(rest.nameEn ? { nameEn: rest.nameEn.trim() } : {}),
-        updatedAt: new Date(),
-      })
-      .where(and(eq(products.id, id), eq(products.businessId, businessId)))
-      .returning();
+    return db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(products)
+        .set({
+          skuCode: patch.skuCode.trim(),
+          barcode: patch.barcode?.trim() || null,
+          nameEn: patch.nameEn.trim(),
+          nameNp: patch.nameNp?.trim() || null,
+          categoryId: patch.categoryId ?? null,
+          category: patch.category.trim(),
+          supplierId: patch.supplierId ?? null,
+          brand: patch.brand?.trim() || "Generic",
+          baseUnitName: patch.baseUnitName.trim(),
+          mrpPaisa: patch.mrpPaisa,
+          isVatExempt: patch.isVatExempt,
+          reorderLevelBase: patch.reorderLevelBase,
+          variantValues: patch.variantValues,
+          ...(isActive !== undefined ? { isActive } : {}),
+          updatedAt: new Date(),
+        })
+        .where(and(eq(products.id, id), eq(products.businessId, businessId)))
+        .returning();
 
-    if (!updated) {
-      throw new Error("Product not found in this business");
+      if (!updated) {
+        throw new Error("Product not found in this business.");
+      }
+
+      await tx
+        .delete(productUnits)
+        .where(
+          and(
+            eq(productUnits.productId, id),
+            eq(productUnits.businessId, businessId),
+          ),
+        );
+
+      if (bulkUnits.length > 0) {
+        await tx
+          .insert(productUnits)
+          .values(normalizeBulkUnits(businessId, id, bulkUnits));
+      }
+
+      return updated;
+    });
+  });
+
+export const deleteBusinessProduct = createServerFn({ method: "POST" })
+  .validator(z.object({ id: z.uuid(), businessId: z.uuid() }))
+  .handler(async ({ data }) => {
+    const [deleted] = await db
+      .delete(products)
+      .where(
+        and(eq(products.id, data.id), eq(products.businessId, data.businessId)),
+      )
+      .returning({ id: products.id });
+
+    if (!deleted) {
+      throw new Error("Product not found in this business.");
     }
 
-    return updated;
+    return deleted;
   });
